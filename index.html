@@ -1,10 +1,1278 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <title>Halaman Default Saya</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Campus · Mockup Portal Kampus (Moodle 3.11 + OBE + Gerbang, data dummy)</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--pri:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+.banner{background:#fde68a;color:#78350f;text-align:center;font-size:12px;padding:5px;font-weight:600}
+header{background:#0f172a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .brand{font-weight:700}
+header select{max-width:260px}
+nav{display:flex;flex-wrap:wrap;gap:3px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
+nav a{color:var(--ink);text-decoration:none;padding:5px 9px;border-radius:6px;font-size:13px;white-space:nowrap}
+nav a.on,nav a:hover{background:#e0e7ff;color:#1e3a8a}
+main{padding:16px;max-width:1200px;margin:0 auto}
+h2{margin:6px 0 12px;font-size:20px}
+h3{margin:14px 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+table{width:100%;border-collapse:collapse;margin:4px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f9fafb;font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;color:#fff;margin-left:4px;vertical-align:middle}
+.t-moodle{background:#f98012}.t-obe{background:#7c3aed}.t-gate{background:#0f766e}.t-siakad{background:#2563eb}.t-keu{background:#b45309}.t-pus{background:#be185d}.t-pd{background:#475569}
+.muted{color:var(--muted);font-size:12px}
+.big{font-size:26px;font-weight:700}
+.bar{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--pri)}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #cbd5e1}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input{padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px}
+input[type=number]{width:80px}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;background:#e5e7eb;margin:1px 0}
+.ok{background:#dcfce7;color:var(--ok)}
+.warn{background:#fef3c7;color:var(--warn)}
+.bad{background:#fee2e2;color:var(--bad)}
+.note{background:#eff6ff;border-left:4px solid var(--pri);padding:8px 10px;border-radius:6px;font-size:13px;margin:8px 0}
+.flash{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;padding:8px 12px;border-radius:8px;margin-bottom:12px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.steps span{padding:3px 9px;border-radius:999px;background:#e5e7eb;font-size:12px}
+.steps span.done{background:#dcfce7}
+.steps span.now{background:#dbeafe;font-weight:600}
+.login{max-width:470px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.hide{display:none!important}
+a{color:#1d4ed8}
+@media(max-width:600px){th,td{font-size:12px}header{gap:6px}}
+</style>
 </head>
 <body>
-  <h1>Halo, ini halaman GitHub Pages saya!</h1>
+<div class="banner">MOCKUP · SEMUA DATA FIKTIF (DUMMY) · aturan dan angka adalah contoh · jangan isi data asli mahasiswa atau klien di halaman GitHub Pages (publik)</div>
+<div id="login" class="login hide"></div>
+<div id="shell" class="hide">
+  <header>
+    <span class="brand">Cyber Campus · Portal Terpadu</span>
+    <span id="who" style="font-size:13px"></span>
+    <span style="flex:1"></span>
+    <span id="picker"></span>
+    <button class="btn ghost" onclick="logout()">Keluar</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="view"></main>
+</div>
+<script>
+/* ===== INTI: konstanta, helper, akun, state ===== */
+const UNIV="Universitas Contoh Nusantara",FAK="Fakultas Teknik dan Informatika",PRODI="S1 Informatika",SEM="Ganjil 2026/2027",TODAY="2026-12-15";
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rnd=(k,lo,hi)=>lo+(hash(k)%(hi-lo+1));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+const rp=n=>"Rp "+Number(n||0).toLocaleString("id-ID");
+const byTgl=(x,y)=>x.tgl<y.tgl?-1:x.tgl>y.tgl?1:0;
+const TAG={moodle:'<span class="tag t-moodle">Moodle 3.11</span>',obe:'<span class="tag t-obe">OBE (dummy)</span>',gate:'<span class="tag t-gate">Gerbang (dummy)</span>',siakad:'<span class="tag t-siakad">SIAKAD (dummy)</span>',keu:'<span class="tag t-keu">Keuangan (dummy)</span>',pus:'<span class="tag t-pus">Pustaka (dummy)</span>',pd:'<span class="tag t-pd">PDDikti (dummy)</span>'};
+const card=(t,b,cls="")=>`<div class="card ${cls}"><div class="muted">${t}</div>${b}</div>`;
+const bk=s=>/ditolak|ditahan|gagal|tidak|cuti|nonaktif|non-aktif|belum (lunas|bebas|terkirim)/i.test(s)?"bad":/menunggu|draft|proses|baru|diajukan|verifikasi|belum|berjalan|terlambat|jatuh/i.test(s)?"warn":/aktif|lunas|disetujui|selesai|tercapai|layak|bebas|terkirim|siap|lulus|terbuka/i.test(s)?"ok":"";
+const badge=(t,k)=>`<span class="badge ${k??bk(String(t))}">${esc(t)}</span>`;
+const tbl=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+let FLASH="";
+
+/* Akun demo (satu peran per akun). Login memilih salah satu akun. */
+const ACCOUNTS=[
+ {id:"s1",role:"mahasiswa",nama:"Rina Maharani"},
+ {id:"s2",role:"mahasiswa",nama:"Dimas Prasetyo"},
+ {id:"s3",role:"mahasiswa",nama:"Sari Wulandari"},
+ {id:"s4",role:"mahasiswa",nama:"Bagus Hidayat"},
+ {id:"o1",role:"ortu",nama:"Hadi Maharani (wali Rina)",anak:"s1"},
+ {id:"d1",role:"dosen",nama:"Dr. Hendra Kusuma, S.T., M.Kom"},
+ {id:"d2",role:"dosen",nama:"Ratna Dewi, S.Si., M.Kom"},
+ {id:"d3",role:"dosen",nama:"Yoga Pratama, S.Kom., M.T."},
+ {id:"d4",role:"dosen",nama:"Lestari Wulan, S.E., M.M."},
+ {id:"k1",role:"kaprodi",nama:"Dr. Ratna Sari, M.T. (Kaprodi S1 Informatika)"},
+ {id:"b1",role:"baak",nama:"Yuli Astuti, A.Md. (BAAK)"},
+ {id:"u1",role:"keuangan",nama:"Bambang Setiawan (Keuangan)"},
+ {id:"p1",role:"pustaka",nama:"Nina Oktaviani (Perpustakaan)"},
+ {id:"r1",role:"pimpinan",nama:"Prof. Sutrisno, M.Pd. (Rektor)"},
+ {id:"a1",role:"admin",nama:"Admin Pusat TI"}
+];
+const ROLE_LABEL={mahasiswa:"Mahasiswa",ortu:"Orang tua/wali",dosen:"Dosen",kaprodi:"Kaprodi",baak:"BAAK (akademik)",keuangan:"Keuangan",pustaka:"Perpustakaan",pimpinan:"Pimpinan",admin:"Admin TI"};
+const WHO_LABEL={pa:"Dosen PA",kaprodi:"Kaprodi",baak:"BAAK",keuangan:"Keuangan",pustaka:"Perpustakaan",staff:"Petugas layanan"};
+let U=null;
+
+/* Data mahasiswa (atribut tetap). Status dinamis ada di STATE. */
+const STUD={
+ s1:{nim:"2024010001",angkatan:2024,sem:3,pa:"d1",hadir:88,target:3.4,tagihan:3500000},
+ s2:{nim:"2024010002",angkatan:2024,sem:3,pa:"d1",hadir:72,target:2.6,tagihan:3500000},
+ s3:{nim:"2024010003",angkatan:2024,sem:3,pa:"d2",hadir:91,target:3.8,tagihan:4250000},
+ s4:{nim:"2024010004",angkatan:2024,sem:3,pa:"d4",hadir:0,target:3.1,tagihan:3500000}
+};
+const stu=id=>({id,...STUD[id],nama:ACCOUNTS.find(a=>a.id===id).nama});
+const STUDIDS=Object.keys(STUD);
+const sidOf=()=>U.role==="ortu"?U.anak:U.id;
+const MEM=()=>stu(sidOf());
+
+/* State dinamis, disimpan di sessionStorage (per tab). Tombol Reset mengembalikan ke demo awal. */
+const DEFAULT_STATE=()=>({
+ stud:{...EXTRA_STATE_STUD,s1:{status:"Aktif",ukt:"Lunas",edom:[]},s2:{status:"Aktif",ukt:"Lunas",edom:["IF101","IF204"]},s3:{status:"Aktif",ukt:"Belum Lunas",edom:[]},s4:{status:"Cuti",ukt:"Lunas",edom:[]}},
+ krs:{...EXTRA_KRS(),s1:{draft:["IF101","IF204","IF305","EK120","UBI101"],status:"Disetujui"},s2:{draft:["IF101","IF204","IF305","EK120","IF215"],status:"Menunggu PA"},s3:{draft:["IF101","IF204","IF305","EK120","IF210","UPS101"],status:"Draft"},s4:{draft:[],status:"Tidak tersedia"}},
+ req:[
+  {id:1,jenis:"cuti",sid:"s4",step:2,tgl:"2026-11-20",detail:"Cuti akademik semester Ganjil 2026/2027 (alasan pribadi)"},
+  {id:2,jenis:"mbkm",sid:"s1",step:1,tgl:"2026-11-02",detail:"Magang di mitra industri, 20 SKS"},
+  {id:3,jenis:"surat",sid:"s3",step:0,tgl:"2026-12-10",detail:"Surat keterangan aktif kuliah untuk beasiswa"},
+  {id:4,jenis:"tiket",sid:"s2",cat:"Keuangan",step:0,tgl:"2026-12-12",detail:"Cicilan UKT belum muncul di tagihan"},
+  {id:5,jenis:"bebas_pustaka",sid:"s2",step:0,tgl:"2026-12-13",detail:"Permintaan surat bebas pustaka"}
+ ],
+ pinjam:{...EXTRA_PINJAM,s2:[{judul:"Dasar Pemrograman Python",tenggat:"2026-12-01",kembali:null}]},
+ nilai:{},kunci:{},
+ consent:{s1:true},
+ ta:{...EXTRA_TA,s1:{bimbingan:2,judul:"Sistem Rekomendasi Berbasis Web (rencana)"},s3:{bimbingan:0,judul:"Belum ditentukan"}},
+ pengumuman:[{id:1,dari:"d1",kelas:"IF101",tgl:"2026-12-10",isi:"Proyek akhir dikumpulkan paling lambat 22 Desember 2026."}],
+ forum:EXTRA_FORUM(),bap:{},kumpulan:{},log:[],nextId:10
+});
+let STATE=null;
+function loadState(){STATE=DEFAULT_STATE();try{const x=JSON.parse(sessionStorage.getItem("cyberCampus")||"null");if(x&&x.stud)STATE={...DEFAULT_STATE(),...x}}catch(e){}}
+function saveState(){try{sessionStorage.setItem("cyberCampus",JSON.stringify(STATE))}catch(e){}}
+const nowStr=()=>new Date().toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
+function logAct(a,k){STATE.log.unshift({w:nowStr(),u:U?U.nama:"-",a,k});STATE.log=STATE.log.slice(0,60)}
+
+/* Nilai LMS: override dari dosen > nilai dari hash (dummy) */
+const skor=(sid,a)=>{const o=STATE.nilai[a.cmid+"|"+sid];if(o!=null)return o;return a.maks>0&&kumpul(sid,a.cmid)?rnd(sid+a.cmid,55,98):null};
+const selesai=(sid,cmid)=>hash(sid+cmid+"c")%3!==0;
+const kumpul=(sid,cmid)=>{const o=STATE.kumpulan&&STATE.kumpulan[sid+"|"+cmid];return o!==undefined?o:hash(sid+cmid+"k")%6!==0};
+/* ===== DATA LMS (Moodle 3.11 dummy) dan helper nilai/OBE ===== */
+const MODNAMA={resource:"Sumber",lesson:"Lesson",quiz:"Kuis",assign:"Tugas",forum:"Forum",workshop:"Workshop",choice:"Pilihan",scorm:"SCORM",h5pactivity:"H5P",data:"Basis data",glossary:"Glosarium",wiki:"Wiki",book:"Buku",url:"URL",feedback:"Feedback",survey:"Survei",chat:"Chat",lti:"LTI",page:"Halaman",folder:"Folder"};
+/* Aktivitas: [cmid, modul, nama, minggu, tenggat, nilai maks, CP, bobot %] */
+const COURSES=[
+{id:"IF101",cid:101,nama:"Pengantar Pemrograman",sks:3,dosen:"d1",
+ cpmk:{"CPMK-1":["Menulis program dasar dengan variabel dan kontrol alur","CPL-1"],"CPMK-2":["Menerapkan algoritma sederhana pada kasus nyata","CPL-2"]},
+ act:[
+ [1101,"resource","Silabus & RPS","Minggu 1","2026-09-01",0,"CPL-1",0],
+ [1102,"lesson","Modul 1: Variabel & Tipe Data","Minggu 2","2026-09-08",100,"CPMK-1",0],
+ [1103,"quiz","Kuis 1: Dasar Sintaks","Minggu 3","2026-09-15",100,"CPMK-1",10],
+ [1104,"assign","Tugas 1: Kalkulator Sederhana","Minggu 4","2026-09-22",100,"CPMK-1",15],
+ [1105,"forum","Forum Diskusi Tipe Data","Minggu 3","2026-09-19",0,"CPL-5",0],
+ [1106,"workshop","Workshop: Peer Review Kode","Minggu 6","2026-10-06",100,"CPMK-2",10],
+ [1107,"choice","Pilihan Topik Proyek","Minggu 5","2026-10-01",0,"CPL-3",0],
+ [1108,"scorm","Video Interaktif Fungsi (SCORM)","Minggu 7","2026-10-13",0,"CPMK-2",0],
+ [1109,"h5pactivity","Latihan H5P: Perulangan","Minggu 9","2026-11-03",100,"CPMK-2",15],
+ [1110,"quiz","UTS","Minggu 8","2026-10-27",100,"CPMK-1,CPMK-2",25],
+ [1111,"assign","Proyek Akhir: Program Menu","Minggu 14","2026-12-22",100,"CPMK-2",25]]},
+{id:"IF204",cid:102,nama:"Basis Data",sks:3,dosen:"d2",
+ cpmk:{"CPMK-1":["Menulis query SELECT dengan filter dan agregasi","CPL-1"],"CPMK-2":["Merancang ERD dari kasus nyata","CPL-2"],"CPMK-3":["Menerapkan normalisasi hingga 3NF","CPL-2"]},
+ act:[
+ [1201,"resource","Materi SQL Dasar","Minggu 1","2026-09-03",0,"CPL-1",0],
+ [1202,"lesson","Modul 2: SELECT & Filter","Minggu 2","2026-09-10",100,"CPMK-1",0],
+ [1203,"glossary","Glosarium Istilah DB","Minggu 3","2026-09-17",0,"CPL-2",0],
+ [1204,"quiz","Kuis SQL Dasar","Minggu 4","2026-09-24",100,"CPMK-1",20],
+ [1205,"assign","Tugas ERD Toko Online","Minggu 5","2026-10-01",100,"CPMK-2",20],
+ [1206,"data","Basis Data Kasus Mahasiswa","Minggu 6","2026-10-08",0,"CPL-3",0],
+ [1207,"quiz","UTS Basis Data","Minggu 8","2026-10-27",100,"CPMK-1,CPMK-2",30],
+ [1208,"assign","Proyek Normalisasi","Minggu 13","2026-12-28",100,"CPMK-3",30]]},
+{id:"IF305",cid:103,nama:"Pemrograman Web",sks:3,dosen:"d3",
+ cpmk:{"CPMK-1":["Menyusun halaman HTML dan CSS semantik","CPL-1"],"CPMK-2":["Berkolaborasi dengan Git pada proyek tim","CPL-3"],"CPMK-3":["Membangun aplikasi web mini end-to-end","CPL-2"]},
+ act:[
+ [1301,"book","Buku Ajar HTML & CSS","Minggu 1","2026-09-03",0,"CPL-1",0],
+ [1302,"url","Dokumentasi MDN (tautan)","Minggu 1","2026-09-03",0,"CPL-1",0],
+ [1303,"quiz","Kuis HTML","Minggu 3","2026-09-17",100,"CPMK-1",15],
+ [1304,"assign","Tugas Halaman Profil","Minggu 4","2026-09-24",100,"CPMK-1",20],
+ [1305,"wiki","Wiki Kelompok: Panduan Git","Minggu 6","2026-10-08",0,"CPMK-2",0],
+ [1306,"feedback","Survei Kepuasan Materi","Minggu 7","2026-10-15",0,"CPL-5",0],
+ [1307,"lti","Latihan Eksternal (LTI)","Minggu 9","2026-11-05",100,"CPMK-2",30],
+ [1308,"assign","Proyek Aplikasi Web Mini","Minggu 14","2026-12-30",100,"CPMK-3",35]]},
+{id:"EK120",cid:104,nama:"Ekonomi Digital",sks:2,dosen:"d4",
+ cpmk:{"CPMK-1":["Menganalisis model bisnis platform digital","CPL-4"],"CPMK-2":["Menilai risiko dan regulasi fintech","CPL-4"]},
+ act:[
+ [1401,"page","Pengantar Ekonomi Digital","Minggu 1","2026-09-03",0,"CPL-4",0],
+ [1402,"folder","Folder Bacaan Pekan 2-4","Minggu 2","2026-09-10",0,"CPL-4",0],
+ [1403,"survey","Survei Kebiasaan Digital","Minggu 2","2026-09-12",0,"CPL-5",0],
+ [1404,"choice","Polling Topik Diskusi","Minggu 3","2026-09-19",0,"CPL-5",0],
+ [1405,"chat","Sesi Tanya Jawab Live","Minggu 5","2026-10-03",0,"CPL-5",0],
+ [1406,"assign","Studi Kasus Fintech","Minggu 8","2026-10-31",100,"CPMK-1",40],
+ [1407,"quiz","Ujian Akhir","Minggu 15","2027-01-08",100,"CPMK-1,CPMK-2",60]]}
+];
+COURSES.forEach(c=>c.acts=c.act.map(([cmid,mod,nama,mg,tgl,maks,cp,bobot])=>({cmid,mod,nama,mg,tgl,maks,cp:cp.split(","),bobot,course:c.id})));
+const CRS=id=>COURSES.find(c=>c.id===id);
+const ALLACTS=()=>COURSES.flatMap(c=>c.acts);
+const CPL={"CPL-1":"Menguasai konsep dasar pemrograman dan struktur data","CPL-2":"Menerapkan algoritma untuk menyelesaikan masalah","CPL-3":"Bekerja dalam tim dan berkomunikasi teknis","CPL-4":"Memahami konteks sosial-ekonomi teknologi digital","CPL-5":"Belajar mandiri dan berpartisipasi dalam diskusi"};
+
+const akhir=(sid,c)=>{let t=0,w=0;c.acts.forEach(a=>{if(a.bobot>0){w+=a.bobot;t+=(skor(sid,a)??0)*a.bobot}});return w?t/w:null};
+const huruf=n=>n==null?"—":n>=85?"A":n>=80?"A-":n>=75?"B+":n>=70?"B":n>=65?"B-":n>=60?"C+":n>=50?"C":"D";
+const progres=(sid,c)=>Math.round(c.acts.filter(a=>selesai(sid,a.cmid)).length/c.acts.length*100);
+const capaian=(sid,c,k)=>{const xs=c.acts.filter(a=>a.maks>0&&a.cp.includes(k)).map(a=>skor(sid,a)).filter(v=>v!=null);return xs.length?Math.round(xs.reduce((p,q)=>p+q,0)/xs.length):null};
+const cplNilai=(sid,cpl)=>{const xs=[];COURSES.forEach(c=>Object.entries(c.cpmk).forEach(([k,[,p]])=>{if(p===cpl){const v=capaian(sid,c,k);if(v!=null)xs.push(v)}}));return xs.length?Math.round(xs.reduce((a,b)=>a+b)/xs.length):null};
+const CPLBars=sid=>Object.keys(CPL).map(k=>{const v=cplNilai(sid,k);return `<div style="margin:6px 0"><div style="font-size:12px"><b>${k}</b> ${esc(CPL[k])}</div><div class="bar"><i style="width:${v??0}%"></i></div><div class="muted">${v==null?"belum ada data":v+"%"}</div></div>`}).join("");
+const tabelTenggat=list=>!list.length?"<p class='muted'>Tidak ada tenggat mendatang.</p>":tbl(["Aktivitas","Mata kuliah","Tenggat"],list.map(a=>[`<a href="#/aktivitas/${a.cmid}">${esc(a.nama)}</a> <span class="badge">${MODNAMA[a.mod]}</span>`,a.course,fmt(a.tgl)]));
+const BADGE=[
+ {n:"Kuis Pertama",d:"Menyelesaikan satu kuis",ok:s=>ALLACTS().some(a=>a.mod==="quiz"&&kumpul(s,a.cmid))},
+ {n:"Penyerah Tepat Waktu",d:"Mengumpulkan tiga tugas",ok:s=>ALLACTS().filter(a=>a.mod==="assign"&&kumpul(s,a.cmid)).length>=3},
+ {n:"Kolaborator",d:"Berpartisipasi di workshop atau wiki",ok:s=>ALLACTS().some(a=>(a.mod==="workshop"||a.mod==="wiki")&&kumpul(s,a.cmid))},
+ {n:"Nilai A",d:"Nilai akhir A pada satu mata kuliah",ok:s=>COURSES.some(c=>huruf(akhir(s,c))==="A")}
+];
+/* ===== DATA AKADEMIK, KEUANGAN, GERBANG, PENGAJUAN ===== */
+/* Katalog kelas semester ini. Dosen = id akun dosen. */
+const OFFERED=[
+ {kode:"IF101",nama:"Pengantar Pemrograman",sks:3,hari:"Senin",mulai:"07:30",selesai:"09:10",ruang:"R.301",dosen:"d1",kuota:40},
+ {kode:"IF204",nama:"Basis Data",sks:3,hari:"Selasa",mulai:"09:20",selesai:"11:00",ruang:"Lab-2",dosen:"d2",kuota:36},
+ {kode:"IF305",nama:"Pemrograman Web",sks:3,hari:"Rabu",mulai:"13:00",selesai:"14:40",ruang:"Lab-1",dosen:"d3",kuota:30},
+ {kode:"EK120",nama:"Ekonomi Digital",sks:2,hari:"Kamis",mulai:"10:00",selesai:"11:40",ruang:"R.205",dosen:"d4",kuota:45},
+ {kode:"IF210",nama:"Algoritma dan Struktur Data",sks:3,hari:"Jumat",mulai:"07:30",selesai:"09:10",ruang:"R.302",dosen:"d1",kuota:36},
+ {kode:"IF215",nama:"Jaringan Komputer",sks:3,hari:"Selasa",mulai:"07:30",selesai:"09:10",ruang:"R.210",dosen:"d2",kuota:36},
+ {kode:"UBI101",nama:"Bahasa Indonesia",sks:2,hari:"Kamis",mulai:"13:00",selesai:"14:40",ruang:"R.104",dosen:"d4",kuota:60},
+ {kode:"UPS101",nama:"Pancasila",sks:2,hari:"Selasa",mulai:"09:20",selesai:"11:00",ruang:"R.103",dosen:"d4",kuota:60}
+];
+const OF=k=>OFFERED.find(o=>o.kode===k);
+const mins=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+const bentrok=list=>{const out=[];for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=OF(list[i]),b=OF(list[j]);if(a&&b&&a.hari===b.hari&&mins(a.mulai)<mins(b.selesai)&&mins(b.mulai)<mins(a.selesai))out.push(a.kode+" ↔ "+b.kode)}return out};
+const sksDraft=list=>list.reduce((t,k)=>t+(OF(k)?OF(k).sks:0),0);
+
+/* Riwayat nilai semester 1–2 (dummy, dibangkitkan dari target IPK per mahasiswa) */
+const HIST_POOL=[[1,"UBI101","Bahasa Indonesia",2],[1,"UPS101","Pancasila",2],[1,"MAT101","Matematika Dasar",3],[1,"IF100","Logika Informatika",3],[1,"IF110","Pengantar Teknologi Informasi",2],[2,"MAT102","Kalkulus",3],[2,"IF120","Sistem Digital",3],[2,"IF130","Matematika Diskrit",3],[2,"IF140","Algoritma Dasar",3],[2,"IF150","Organisasi Komputer",2]];
+const LETTERS=[["A",4,3.85],["A-",3.7,3.55],["B+",3.3,3.15],["B",3,2.85],["B-",2.7,2.55],["C+",2.3,2.15],["C",2,1.85],["D",1,-9]];
+const HIST=sid=>HIST_POOL.map(([sm,kode,nama,sks])=>{const v=clamp(STUD[sid].target+((hash(sid+kode)%9)-4)*0.25,1,4);const L=LETTERS.find(l=>v>=l[2]);return {sm,kode,nama,sks,huruf:L[0],mutu:L[1]}});
+const IPK=sid=>{const h=HIST(sid);const t=h.reduce((a,x)=>a+x.sks,0);return t?h.reduce((a,x)=>a+x.mutu*x.sks,0)/t:0};
+const sksLulus=sid=>HIST(sid).filter(h=>h.huruf!=="D").reduce((a,x)=>a+x.sks,0);
+const maxSks=sid=>{const i=IPK(sid);return i>=3?24:i>=2.5?22:20};
+const presensi=(sid,kode)=>clamp(STUD[sid].hadir+(hash(sid+kode)%7)-3,0,100);
+
+/* Pinjaman dan denda perpustakaan (Rp 1.000 per hari terlambat, dummy) */
+const pinjamAktif=sid=>(STATE.pinjam[sid]||[]).filter(p=>!p.kembali).length;
+const denda=sid=>(STATE.pinjam[sid]||[]).reduce((t,p)=>{if(p.kembali)return t;const d=Math.max(0,Math.floor((Date.parse(TODAY)-Date.parse(p.tenggat))/86400000));return t+d*1000},0);
+
+/* Gerbang: kondisi yang dibaca dari SIAKAD, keuangan, perpustakaan, dan Moodle */
+const gateInfo=sid=>{
+ const st=STATE.stud[sid],k=STATE.krs[sid],hist=HIST(sid);
+ return {aktif:st.status==="Aktif",ukt:st.ukt==="Lunas",krs:k.status==="Disetujui",hadir:STUD[sid].hadir,edom:st.edom.length>=COURSES.length,sksLulus:sksLulus(sid),noD:!hist.some(h=>h.huruf==="D"),pustaka:denda(sid)===0&&pinjamAktif(sid)===0,bimbingan:(STATE.ta[sid]||{bimbingan:0}).bimbingan};
+};
+const GATE_RULES={
+ KRS_AJUKAN:{nama:"Ajukan KRS ke Dosen PA",cek:g=>[["Status mahasiswa aktif",g.aktif],["UKT lunas (registrasi)",g.ukt]]},
+ KARTU_UTS:{nama:"Kartu ujian UTS",cek:g=>[["Status mahasiswa aktif",g.aktif],["UKT lunas",g.ukt],["KRS disetujui",g.krs],["Kehadiran minimal 75%",g.hadir>=75]]},
+ KARTU_UAS:{nama:"Kartu ujian UAS",cek:g=>[["Status mahasiswa aktif",g.aktif],["UKT lunas",g.ukt],["KRS disetujui",g.krs],["Kehadiran minimal 75%",g.hadir>=75],["EDOM seluruh mata kuliah terisi",g.edom]]},
+ SIDANG_TA:{nama:"Pendaftaran sidang tugas akhir",cek:g=>[["Status mahasiswa aktif",g.aktif],["UKT lunas",g.ukt],["SKS lulus minimal 100",g.sksLulus>=100],["Tidak ada nilai D",g.noD],["Bebas pustaka",g.pustaka],["Bimbingan minimal 8 kali",g.bimbingan>=8]]},
+ YUDISIUM:{nama:"Yudisium",cek:g=>[["Syarat sidang terpenuhi",GATE_RULES.SIDANG_TA.cek(g).every(x=>x[1])]]},
+ WISUDA:{nama:"Wisuda",cek:g=>[["Sudah yudisium (dicatat BAAK)",false]]}
+};
+const gateCek=(sid,key)=>{const list=GATE_RULES[key].cek(gateInfo(sid)).map(([l,ok])=>({l,ok}));return {key,nama:GATE_RULES[key].nama,list,ok:list.every(x=>x.ok)}};
+
+/* Pengajuan (cuti, surat, MBKM, tiket, bebas pustaka): langkah dan pemilik langkah */
+const REQ_FLOW={
+ cuti:[{st:"Diajukan",who:"pa"},{st:"Disetujui PA",who:"baak"},{st:"Disetujui BAAK",who:null}],
+ surat:[{st:"Diajukan",who:"baak"},{st:"Diproses",who:"baak"},{st:"Siap diambil",who:null}],
+ mbkm:[{st:"Diajukan",who:"pa"},{st:"Disetujui PA",who:"kaprodi"},{st:"Berjalan",who:"kaprodi"},{st:"Dikonversi",who:null}],
+ tiket:[{st:"Baru",who:"staff"},{st:"Diproses",who:"staff"},{st:"Selesai",who:null}],
+ bebas_pustaka:[{st:"Diajukan",who:"pustaka"},{st:"Diverifikasi",who:"pustaka"},{st:"Bebas pustaka",who:null}]
+};
+const JENIS_LABEL={cuti:"Cuti akademik",surat:"Surat keterangan",mbkm:"Kegiatan MBKM",tiket:"Tiket layanan",bebas_pustaka:"Bebas pustaka"};
+const MBKM_KEGIATAN=["Magang","Studi Independen","Pertukaran Pelajar","Asistensi Mengajar","Penelitian","Proyek Kemanusiaan"];
+const TIKET_CAT={Akademik:"baak",Keuangan:"keuangan",Perpustakaan:"pustaka",TI:"admin",Lainnya:"baak"};
+const reqLabel=r=>REQ_FLOW[r.jenis][r.step].st;
+const reqNextWho=r=>REQ_FLOW[r.jenis][r.step].who;
+const reqDone=r=>REQ_FLOW[r.jenis][r.step].who===null;
+function canAct(r,who){
+ if(!who)return false;
+ if(who==="pa")return U.role==="dosen"&&STUD[r.sid].pa===U.id;
+ if(who==="staff")return U.role===(TIKET_CAT[r.cat]||"baak")||U.role==="admin"&&r.cat==="TI";
+ const roleOf={kaprodi:"kaprodi",baak:"baak",keuangan:"keuangan",pustaka:"pustaka"};
+ return U.role===roleOf[who];
+}
+
+/* Pengumuman, kalender, FAQ, data agregat */
+const KALENDER=[
+ ["2026-12-01","Batas pengajuan cuti semester Ganjil"],
+ ["2026-12-20","Batas pembayaran UKT Ganjil 2026/2027 (dummy)"],
+ ["2026-12-22","Batas pengumpulan proyek akhir IF101"],
+ ["2027-01-05","Periode UAS dimulai; kartu UAS terbit jika gerbang terbuka"],
+ ["2027-01-15","Batas entri nilai akhir oleh dosen"],
+ ["2027-01-25","Penerbitan KHS semester Ganjil"],
+ ["2027-02-01","Pembukaan KRS Genap 2026/2027"]
+];
+const FAQ=[
+ ["Kenapa KRS saya belum bisa diajukan?","Biasanya karena UKT belum lunas, status belum aktif, total SKS melewati batas, atau ada jadwal yang bentrok. Panel Gerbang menunjukkan syarat yang belum terpenuhi."],
+ ["Berapa batas SKS yang boleh diambil?","Aturan dummy: IPK 3,00 ke atas maksimal 24 SKS; 2,50 sampai 2,99 maksimal 22 SKS; di bawah 2,50 maksimal 20 SKS."],
+ ["Bagaimana mengajukan cuti?","Ajukan dari menu Layanan. Dosen PA menyetujui dulu, lalu BAAK. Selama cuti, KRS tidak tersedia."],
+ ["Kartu UAS belum muncul, kenapa?","Kartu terbit setelah gerbang terbuka: UKT lunas, KRS disetujui, kehadiran minimal 75%, dan EDOM seluruh mata kuliah sudah diisi."]
+];
+const PDDIKTI=[
+ ["Data mahasiswa (biodata)","Terkirim","30 Nov 2026"],
+ ["Data KRS semester Ganjil","Terkirim 96%","10 Des 2026"],
+ ["Data perkuliahan dan kelas","Belum","-"],
+ ["Data nilai dan aktivitas (AKM)","Belum","-"],
+ ["Data kelulusan","Belum","-"]
+];
+const IKU_SEED=[
+ ["Mahasiswa aktif seluruh universitas","12.480"],
+ ["Rasio dosen : mahasiswa prodi S1 Informatika","1 : 30"],
+ ["Mahasiswa lulus tepat waktu (kohort 2022)","63%"],
+ ["Mahasiswa mengikuti MBKM (tahun ini)","18%"]
+];
+/* ===== AKSI (mengubah STATE). Setiap aksi memeriksa peran dan aturan gerbang. ===== */
+function act(name,...args){
+ const fn=ACTIONS[name];
+ if(!fn)return;
+ const msg=fn(...args);
+ if(msg)FLASH=msg;
+ saveState();
+ route();
+}
+const ACTIONS={
+ krsAdd(code){
+  const sid=sidOf(),k=STATE.krs[sid];
+  if(!(k.status==="Draft"||k.status==="Ditolak"))return "Draf KRS sudah diajukan dan tidak bisa diubah.";
+  if(k.draft.includes(code))return;
+  k.draft.push(code);if(k.status==="Ditolak")k.status="Draft";
+  logAct("krs_tambah",code);return `${code} ditambahkan ke draf KRS.`;
+ },
+ krsRemove(code){
+  const sid=sidOf(),k=STATE.krs[sid];
+  if(!(k.status==="Draft"||k.status==="Ditolak"))return "Draf KRS sudah diajukan dan tidak bisa diubah.";
+  k.draft=k.draft.filter(x=>x!==code);logAct("krs_hapus",code);return `${code} dihapus dari draf.`;
+ },
+ krsAjukan(){
+  const sid=sidOf(),k=STATE.krs[sid],g=gateCek(sid,"KRS_AJUKAN"),max=maxSks(sid),tot=sksDraft(k.draft),b=bentrok(k.draft);
+  if(!g.ok)return "Gerbang KRS belum terbuka: "+g.list.filter(x=>!x.ok).map(x=>x.l).join(", ")+".";
+  if(!k.draft.length)return "Draf KRS masih kosong.";
+  if(tot>max)return `Total ${tot} SKS melebihi batas ${max} SKS.`;
+  if(b.length)return "Ada jadwal bentrok: "+b.join("; ")+".";
+  k.status="Menunggu PA";logAct("krs_ajukan",k.draft.length+" mata kuliah");
+  return "KRS diajukan ke Dosen PA untuk disetujui.";
+ },
+ paKrs(sid,ok){
+  if(U.role!=="dosen"||STUD[sid].pa!==U.id)return "Anda bukan dosen PA mahasiswa ini.";
+  STATE.krs[sid].status=ok?"Disetujui":"Ditolak";logAct(ok?"pa_setujui_krs":"pa_tolak_krs",sid);
+  return ok?"KRS disetujui. Draf terkunci.":"KRS dikembalikan ke mahasiswa untuk direvisi.";
+ },
+ uktBayar(){
+  const sid=sidOf(),st=STATE.stud[sid];
+  if(st.ukt==="Lunas")return;
+  st.ukt="Menunggu verifikasi";logAct("ukt_bayar_va","VA dummy");
+  return "Pembayaran VA dummy tercatat. Menunggu verifikasi Keuangan.";
+ },
+ uktVerif(sid){
+  if(U.role!=="keuangan")return "Hanya bagian Keuangan yang bisa memverifikasi.";
+  STATE.stud[sid].ukt="Lunas";logAct("ukt_verifikasi",sid);return "Pembayaran UKT diverifikasi: lunas.";
+ },
+ statusSet(sid,val){
+  if(U.role!=="baak")return "Hanya BAAK yang bisa mengubah status akademik.";
+  STATE.stud[sid].status=val;if(val!=="Aktif")STATE.krs[sid].status="Tidak tersedia";
+  logAct("status_ubah",sid+" → "+val);return `Status ${sid} diubah menjadi ${val}.`;
+ },
+ reqBuat(jenis,detail,cat){
+  const sid=sidOf();
+  if(jenis==="cuti"&&STATE.stud[sid].status!=="Aktif")return "Status Anda tidak aktif; pengajuan cuti tidak dapat dibuat.";
+  STATE.req.push({id:STATE.nextId++,jenis,sid,cat:cat||undefined,step:0,tgl:TODAY,detail:detail||JENIS_LABEL[jenis]});
+  logAct("ajuan_baru",JENIS_LABEL[jenis]);return `${JENIS_LABEL[jenis]} diajukan.`;
+ },
+ reqNext(id){
+  const r=STATE.req.find(x=>x.id===id);if(!r)return;
+  const who=reqNextWho(r);
+  if(!who)return "Pengajuan ini sudah selesai.";
+  if(!canAct(r,who))return "Anda tidak berwenang untuk langkah ini.";
+  if(r.jenis==="bebas_pustaka"&&r.step===1&&denda(r.sid)>0)return "Masih ada pinjaman atau denda. Minta mahasiswa mengembalikan buku terlebih dahulu.";
+  r.step++;
+  if(r.jenis==="cuti"&&reqDone(r))STATE.stud[r.sid].status="Cuti";
+  logAct("ajuan_lanjut",JENIS_LABEL[r.jenis]+" → "+reqLabel(r));
+  return `Status pengajuan: ${reqLabel(r)}.`;
+ },
+ edomIsi(code){
+  const sid=sidOf(),e=STATE.stud[sid].edom;
+  if(!e.includes(code))e.push(code);logAct("edom_isi",code);return "Terima kasih, kuesioner EDOM tersimpan.";
+ },
+ consentSet(val){
+  STATE.consent[sidOf()]=!!val;logAct("consent_ortu",val?"izinkan":"cabut");
+  return val?"Ringkasan untuk orang tua diizinkan.":"Akses orang tua dicabut.";
+ },
+ nilaiSet(cmid,sid,val){
+  const a=ALLACTS().find(x=>x.cmid==cmid),c=a&&CRS(a.course);
+  if(!c||c.dosen!==U.id)return "Anda bukan pengampu mata kuliah ini.";
+  if(STATE.kunci[c.id])return "Nilai sudah dikunci.";
+  const v=Number(val);
+  if(val===""||isNaN(v)||v<0||v>100)return "Nilai harus antara 0 dan 100.";
+  STATE.nilai[cmid+"|"+sid]=v;logAct("nilai_ubah",c.id+" · "+sid);return "Nilai disimpan.";
+ },
+ kunciNilai(cid){
+  const c=CRS(cid);if(!c||c.dosen!==U.id)return "Anda bukan pengampu mata kuliah ini.";
+  STATE.kunci[cid]=true;logAct("nilai_kunci",cid);return `Nilai ${cid} dikunci. Perubahan memerlukan permohonan ke BAAK.`;
+ },
+ umumkan(cid,isi){
+  if(U.role!=="dosen"||!isi.trim())return "Tulis isi pengumuman terlebih dahulu.";
+  STATE.pengumuman.unshift({id:STATE.nextId++,dari:U.id,kelas:cid,tgl:TODAY,isi:isi.trim()});
+  logAct("umumkan",cid);return "Pengumuman terkirim ke kelas.";
+ },
+ pustakaKembali(sid,idx){
+  if(U.role!=="pustaka")return "Hanya Perpustakaan yang bisa mencatat pengembalian.";
+  const p=STATE.pinjam[sid]||[];if(p[idx])p[idx].kembali=TODAY;
+  logAct("pustaka_kembali",sid);return "Pengembalian dicatat.";
+ },
+ reset(){
+  STATE=DEFAULT_STATE();return "Data demo dikembalikan ke kondisi awal.";
+ }
+};
+function logout(){
+ try{sessionStorage.removeItem("cyberCampusUser")}catch(e){}
+ U=null;document.getElementById("shell").classList.add("hide");renderLogin();
+}
+/* ===== 14 · Data dummy tambahan (mahasiswa s5–s12), BAP, forum, bimbingan, dan aksi baru ===== */
+/* Mahasiswa tambahan: [id, nama, nim, target IPK, kehadiran dasar, tagihan, PA, status, UKT, draf KRS, status KRS, judul TA, bimbingan] */
+const EXTRA_MHS=[
+ ["s5","Fajar Nugroho","2024010005",2.9,84,3500000,"d2","Aktif","Lunas",["IF101","IF204","IF305","EK120","UBI101"],"Disetujui","Aplikasi pemesanan kantin kampus",2],
+ ["s6","Nadia Putri","2024010006",3.6,95,3500000,"d1","Aktif","Lunas",["IF101","IF210","IF305","EK120","UBI101"],"Disetujui","Chatbot layanan akademik (rencana)",3],
+ ["s7","Yusuf Akbar","2024010007",2.3,66,3500000,"d4","Aktif","Belum Lunas",["IF101","IF204","IF215","EK120"],"Draft","Belum ditentukan",0],
+ ["s8","Citra Lestari","2024010008",3.2,80,4250000,"d2","Aktif","Lunas",["IF204","IF210","IF305","UBI101","UPS101"],"Disetujui","Dashboard keuangan UMKM",1],
+ ["s9","Dani Firmansyah","2024010009",2.7,74,3500000,"d3","Aktif","Lunas",["IF101","IF305","IF215","EK120"],"Disetujui","Belum ditentukan",0],
+ ["s10","Salsabila Huda","2024010010",3.9,97,3500000,"d1","Aktif","Lunas",["IF101","IF204","IF305","IF210","UBI101"],"Menunggu PA","Penjadwalan rapat berbasis kalender",4],
+ ["s11","Rizky Ramadhan","2024010011",2.1,61,3500000,"d4","Aktif","Belum Lunas",["UBI101","UPS101","EK120"],"Draft","Belum ditentukan",0],
+ ["s12","Mega Anggraini","2024010012",3.0,78,3500000,"d3","Cuti","Lunas",[],"Tidak tersedia","Belum ditentukan",0]
+];
+EXTRA_MHS.forEach(m=>{
+ ACCOUNTS.push({id:m[0],role:"mahasiswa",nama:m[1]});
+ STUD[m[0]]={nim:m[2],angkatan:2024,sem:3,pa:m[6],hadir:m[4],target:m[3],tagihan:m[5]};
+ STUDIDS.push(m[0]);
+});
+const EXTRA_STATE_STUD=Object.fromEntries(EXTRA_MHS.map(m=>[m[0],{status:m[7],ukt:m[8],edom:[]}]));
+const EXTRA_KRS=()=>Object.fromEntries(EXTRA_MHS.map(m=>[m[0],{draft:[...m[9]],status:m[10]}]));
+const EXTRA_TA=Object.fromEntries(EXTRA_MHS.map(m=>[m[0],{bimbingan:m[12],judul:m[11],catatan:[]}]));
+const EXTRA_PINJAM=Object.fromEntries(EXTRA_MHS.map(m=>[m[0],[]]));
+const EXTRA_FORUM=()=>[
+ {id:1,cid:"IF101",dari:"s2",tgl:"2026-12-12",isi:"Pak, latihan minggu 12 dikumpulkan lewat tugas atau forum?",balasan:[{dari:"d1",tgl:"2026-12-12",isi:"Lewat tugas Latihan Minggu 12. Forum ini untuk diskusi."}]},
+ {id:2,cid:"IF204",dari:"s3",tgl:"2026-12-13",isi:"Apakah normalisasi sampai BCNF wajib untuk UAS?",balasan:[]},
+ {id:3,cid:"IF305",dari:"s1",tgl:"2026-12-14",isi:"Untuk proyek web, boleh memakai framework CSS apa saja?",balasan:[]},
+ {id:4,cid:"EK120",dari:"s5",tgl:"2026-12-14",isi:"Apakah data studi kasus UMKM boleh dari akun pribadi?",balasan:[{dari:"d4",tgl:"2026-12-14",isi:"Boleh, cantumkan sumbernya dan jangan memakai data pribadi pelanggan."}]}
+];
+
+/* BAP (berita acara) per pertemuan. Pertemuan 1 dimulai 7 September 2026, 14 pertemuan. */
+const BAP_TOPIK={
+ IF101:["Pengenalan algoritma dan kontrak kuliah","Variabel, tipe data, dan operator","Input dan output sederhana","Percabangan if dan switch","Perulangan for dan while","Fungsi dan parameter","Latihan alur program","Ujian Tengah Semester (UTS)","Array dan string","Pengolahan berkas teks","Rekursi sederhana","Debugging dan pengujian","Proyek kecil dan presentasi","Evaluasi dan ujian akhir"],
+ IF204:["Pengantar basis data dan DBMS","Model entitas-relasi (ERD)","Normalisasi 1NF sampai 2NF","Normalisasi 3NF dan BCNF","DDL: CREATE dan ALTER","DML: SELECT dasar","Join dan subquery","Ujian Tengah Semester (UTS)","Agregasi dan GROUP BY","Indeks dan optimasi","Transaksi dan sifat ACID","Keamanan dan hak akses","Stored procedure dan trigger","Evaluasi dan ujian akhir"],
+ IF305:["Pengantar web dan HTTP","HTML semantik","CSS layout dengan flexbox","JavaScript dasar dan DOM","Event dan form","Ujian Tengah Semester (UTS)","Fetch API dan JSON","Routing sisi klien","Backend dengan Node dasar","REST API","Autentikasi dan sesi","Keamanan aplikasi web","Deploy statis dan CI","Evaluasi dan ujian akhir"],
+ EK120:["Ekonomi digital: pengantar","Ekosistem platform dan jaringan","Model bisnis digital","Sistem pembayaran digital","Ujian Tengah Semester (UTS)","Data dan ekonomi berbasis data","Pasar dua sisi","E-commerce dan logistik","Literasi keuangan digital","Regulasi dan perlindungan konsumen","Studi kasus UMKM digital","Kewirausahaan teknologi","Presentasi kelompok","Evaluasi dan ujian akhir"]
+};
+const bapTopik=(cid,n)=>STATE.bap[cid+"|"+n]||(BAP_TOPIK[cid]?BAP_TOPIK[cid][n-1]:"Materi pertemuan "+n+" (dummy)");
+
+/* Kode kehadiran per pertemuan: jumlah hadir mengikuti persentase kehadiran kelas (14 pertemuan). */
+function kodeHadir(sid,cid,n){
+ const hadir=Math.round(presensi(sid,cid)*14/100);
+ const urut=[...Array(14)].map((_,i)=>i+1).sort((a,b)=>hash(sid+cid+"r"+a)-hash(sid+cid+"r"+b));
+ if(!urut.slice(0,14-hadir).includes(n))return "H";
+ return ["S","I","A"][hash(sid+cid+"j"+n)%3];
+}
+
+/* Hak akses forum dan kelas: dosen pengampu, atau mahasiswa yang memiliki kelas di draf KRS */
+const ajarKelas=cid=>{const o=OF(cid);return !!o&&o.dosen===U.id};
+const canForum=cid=>U.role==="dosen"?ajarKelas(cid):(U.role==="mahasiswa"&&STATE.krs[U.id].draft.includes(cid));
+
+Object.assign(ACTIONS,{
+ bapSimpan(cid,n,topik){
+  if(!ajarKelas(cid))return "Hanya dosen pengampu yang dapat mengubah BAP.";
+  const t=(topik||"").trim();
+  if(!t)return "Materi BAP tidak boleh kosong.";
+  STATE.bap[cid+"|"+n]=t.slice(0,160);
+  return "BAP pertemuan "+n+" tersimpan.";
+ },
+ forumPost(cid,isi){
+  if(!canForum(cid))return "Anda belum terdaftar di kelas ini.";
+  const t=(isi||"").trim();
+  if(!t)return "Isi forum tidak boleh kosong.";
+  STATE.forum.push({id:STATE.nextId++,cid,dari:U.id,tgl:TODAY,isi:t.slice(0,300),balasan:[]});
+  return "Topik terkirim ke forum kelas.";
+ },
+ forumBalas(id,isi){
+  const p=STATE.forum.find(x=>x.id===id);
+  if(!p)return "Topik tidak ditemukan.";
+  if(!canForum(p.cid))return "Anda tidak dapat membalas di kelas ini.";
+  const t=(isi||"").trim();
+  if(!t)return "Balasan tidak boleh kosong.";
+  p.balasan.push({dari:U.id,tgl:TODAY,isi:t.slice(0,300)});
+  return "Balasan terkirim.";
+ },
+ bimbinganCatat(sid,catatan){
+  if(!(U.role==="dosen"&&STUD[sid]&&STUD[sid].pa===U.id))return "Hanya dosen PA atau pembimbing yang dapat mencatat bimbingan.";
+  const t=(catatan||"").trim();
+  if(!t)return "Catatan bimbingan kosong.";
+  const ta=STATE.ta[sid]||(STATE.ta[sid]={bimbingan:0,judul:"Belum ditentukan",catatan:[]});
+  ta.catatan=ta.catatan||[];
+  ta.bimbingan++;
+  ta.catatan.push({tgl:TODAY,dari:U.id,isi:t.slice(0,300)});
+  return "Catatan bimbingan tersimpan.";
+ },
+ tugasKumpul(cmid){
+  if(U.role!=="mahasiswa")return "Hanya mahasiswa yang dapat mengumpulkan tugas.";
+  const sid=sidOf();
+  if(kumpul(sid,cmid))return "Tugas sudah terkumpul.";
+  STATE.kumpulan[sid+"|"+cmid]=true;
+  return "Tugas terkumpul (dummy).";
+ }
+});
+/* ===== VIEW MAHASISWA (A): dasbor, profil, gerbang, KRS, jadwal, KHS, transkrip, kartu, presensi, EDOM ===== */
+const namaDosen=id=>(ACCOUNTS.find(a=>a.id===id)||{nama:"-"}).nama;
+const stepsHTML=r=>REQ_FLOW[r.jenis].map((f,i)=>`<span class="${i<r.step?"done":i===r.step?"now":""}">${f.st}</span>`).join("");
+const pengumumanUntuk=sid=>STATE.pengumuman.filter(p=>STATE.krs[sid].draft.includes(p.kelas));
+const pengumumanList=sid=>{const l=pengumumanUntuk(sid);return l.length?l.map(p=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><span class="badge">${p.kelas}</span> <span class="muted">${fmt(p.tgl)} · ${esc(namaDosen(p.dari))}</span><div>${esc(p.isi)}</div></div>`).join(""):"<p class='muted'>Belum ada pengumuman.</p>"};
+const gateList=(sid,keys)=>keys.map(k=>{const c=gateCek(sid,k);return `<div style="margin:6px 0"><b>${esc(c.nama)}</b> ${badge(c.ok?"Terbuka":"Terkunci",c.ok?"ok":"bad")}<ul style="margin:4px 0">${c.list.map(x=>`<li>${x.ok?"✔":"✖"} ${esc(x.l)}</li>`).join("")}</ul></div>`}).join("");
+
+function vDasborMhs(){
+ const s=MEM(),st=STATE.stud[s.id],k=STATE.krs[s.id];
+ const ipk=IPK(s.id).toFixed(2);
+ return `<h2>Halo, ${esc(s.nama)}</h2>
+ <div class="grid">
+  ${card("Status akademik "+TAG.siakad,`<div class="big">${badge(st.status)}</div><div class="muted">${SEM} · semester ${s.sem} · angkatan ${s.angkatan}</div>`)}
+  ${card("IPK sementara (dummy) "+TAG.siakad,`<div class="big">${ipk}</div><div class="muted">Batas SKS semester depan: ${maxSks(s.id)} SKS</div>`)}
+  ${card("Status KRS "+TAG.siakad,`${badge(k.status)}<div class="muted">${sksDraft(k.draft)} SKS di draf</div>`)}
+  ${card("Tagihan UKT "+TAG.keu,`${badge(st.ukt)}<div class="muted">${rp(s.tagihan)} · jatuh tempo 20 Des 2026 (dummy)</div>`)}
+ </div>
+ <div class="grid2">
+  ${card("Gerbang layanan "+TAG.gate,gateList(s.id,["KARTU_UTS","KARTU_UAS","SIDANG_TA"])+`<a href="#/gerbang">Detail semua syarat →</a>`)}
+  ${card("Tenggat mendatang "+TAG.moodle,tabelTenggat(ALLACTS().filter(a=>a.tgl>=TODAY&&a.maks>0).sort(byTgl).slice(0,4)))}
+ </div>
+ ${card("Pengumuman dari dosen (kelas yang diambil) "+TAG.siakad,pengumumanList(s.id))}
+ ${card("Capaian OBE "+TAG.obe,CPLBars(s.id))}`;
+}
+
+function vProfil(){
+ const s=MEM(),st=STATE.stud[s.id];
+ return `<h2>Profil dan data akademik ${TAG.siakad}</h2>
+ <div class="grid2">
+ ${card("Data mahasiswa",tbl(["Atribut","Nilai"],[["Nama",esc(s.nama)],["NIM",s.nim],["Program studi",`${PRODI} · ${FAK}`],["Angkatan",s.angkatan],["Semester berjalan",s.sem],["Status",badge(st.status)],["Dosen PA",esc(namaDosen(s.pa))]]))}
+ ${card("Privasi dan orang tua "+TAG.gate,`<p>Ringkasan status untuk orang tua (status akademik, kehadiran, status UKT) hanya terlihat jika Anda mengizinkannya.</p><p>Saat ini: ${STATE.consent[s.id]?badge("Diizinkan","ok"):badge("Tidak diizinkan","bad")}</p>
+  <button class="btn ghost" onclick="act('consentSet',${!STATE.consent[s.id]})">${STATE.consent[s.id]?"Cabut izin":"Izinkan orang tua melihat ringkasan"}</button>
+  <p class="muted">Nilai detail, pesan privat, dan IP tidak pernah ditampilkan ke orang tua.</p>`)}
+ </div>`;
+}
+
+function vGerbang(){
+ const s=MEM();
+ return `<h2>Gerbang Mahasiswa ${TAG.gate}</h2>
+ <div class="note">Gerbang membaca status dari SIAKAD, Keuangan, Perpustakaan, dan Moodle, lalu memutuskan layanan mana yang terbuka. Gerbang tidak mengubah data sumber.</div>
+ ${card("Syarat per layanan",gateList(s.id,["KRS_AJUKAN","KARTU_UTS","KARTU_UAS","SIDANG_TA","YUDISIUM","WISUDA"]))}`;
+}
+
+function vKrs(){
+ const s=MEM(),k=STATE.krs[s.id],st=STATE.stud[s.id];
+ if(st.status!=="Aktif")return card("KRS tidak tersedia "+TAG.siakad,`<p>Status Anda <b>${esc(st.status)}</b>. KRS hanya tersedia untuk mahasiswa aktif. Lihat menu Layanan untuk pengajuan cuti atau aktivasi.</p>`);
+ const max=maxSks(s.id),tot=sksDraft(k.draft),b=bentrok(k.draft),bisa=k.status==="Draft"||k.status==="Ditolak";
+ const cek=[["UKT lunas",st.ukt==="Lunas"],["Total SKS ≤ "+max+" (IPK "+IPK(s.id).toFixed(2)+")",tot<=max],["Tidak ada jadwal bentrok",b.length===0],["Draf tidak kosong",k.draft.length>0]];
+ const draf=k.draft.map(c=>{const o=OF(c);return [c,esc(o.nama),o.sks,`${o.hari} ${o.mulai}–${o.selesai} · ${o.ruang}`,bisa?`<button class="btn ghost" onclick="act('krsRemove','${c}')">Hapus</button>`:""]});
+ const katalog=OFFERED.filter(o=>!k.draft.includes(o.kode)).map(o=>[o.kode,esc(o.nama),o.sks,`${o.hari} ${o.mulai}–${o.selesai} · ${o.ruang}`,`${rnd(o.kode,20,o.kuota)}/${o.kuota}`,bisa?`<button class="btn ghost" onclick="act('krsAdd','${o.kode}')">Tambah</button>`:""]);
+ return `<h2>KRS ${SEM} ${TAG.siakad}</h2>
+ <p>Status: ${badge(k.status)} · ${tot} SKS di draf (batas ${max} SKS)</p>
+ ${k.status==="Menunggu PA"?'<div class="note">Draf menunggu persetujuan Dosen PA. Draf tidak dapat diubah sampai ada keputusan.</div>':""}
+ ${k.status==="Ditolak"?'<div class="note">Dosen PA mengembalikan KRS untuk direvisi. Perbaiki draf lalu ajukan kembali.</div>':""}
+ <div class="grid2">
+  ${card("Draf KRS",draf.length?tbl(["Kode","Mata kuliah","SKS","Jadwal","Aksi"],draf):"<p class='muted'>Draf kosong.</p>")}
+  ${card("Syarat pengajuan (gerbang)",cek.map(([l,ok])=>`<div>${ok?"✔":"✖"} ${esc(l)}</div>`).join("")+(b.length?`<div class="note">Bentrok: ${b.map(esc).join("; ")}</div>`:"")+`<p><button class="btn" ${bisa?"":"disabled"} onclick="act('krsAjukan')">Ajukan ke Dosen PA</button></p>`)}
+ </div>
+ ${card("Katalog kelas yang ditawarkan",tbl(["Kode","Mata kuliah","SKS","Jadwal","Terisi","Aksi"],katalog))}`;
+}
+
+function vJadwal(){
+ const s=MEM(),k=STATE.krs[s.id];
+ const hari=["Senin","Selasa","Rabu","Kamis","Jumat"];
+ const rows=hari.map(h=>{const l=k.draft.map(OF).filter(o=>o&&o.hari===h).sort((a,b)=>mins(a.mulai)-mins(b.mulai));return [h,l.length?l.map(o=>`<div><b>${o.mulai}–${o.selesai}</b> ${esc(o.nama)} <span class="muted">${o.ruang}</span></div>`).join(""):"<span class='muted'>—</span>"]});
+ const b=bentrok(k.draft);
+ return `<h2>Jadwal kuliah ${TAG.siakad}</h2>${card("Jadwal dari draf KRS",tbl(["Hari","Kelas"],rows))}${b.length?`<div class="note">Bentrok terdeteksi: ${b.map(esc).join("; ")}</div>`:""}`;
+}
+
+function vKhs(){
+ const s=MEM();
+ const h=HIST(s.id);const sems=[...new Set(h.map(x=>x.sm))];
+ const perSem=sems.map(sm=>{const L=h.filter(x=>x.sm===sm);const t=L.reduce((a,x)=>a+x.sks,0);const ips=(L.reduce((a,x)=>a+x.mutu*x.sks,0)/t).toFixed(2);return card(`Semester ${sm} · IPS ${ips}`,tbl(["Kode","Mata kuliah","SKS","Nilai"],L.map(x=>[x.kode,esc(x.nama),x.sks,badge(x.huruf,x.huruf==="D"?"bad":"")])))}).join("");
+ const cur=STATE.krs[s.id].draft.map(OF).filter(Boolean);
+ return `<h2>Kartu Hasil Studi ${TAG.siakad}</h2>
+ ${card("Semester berjalan (nilai akhir dari Moodle, belum diterbitkan)",tbl(["Kode","Mata kuliah","SKS","Nilai LMS"],cur.map(o=>{const c=CRS(o.kode);return [o.kode,esc(o.nama),o.sks,c?(akhir(s.id,c)==null?"—":akhir(s.id,c).toFixed(1)):"belum ada LMS"]})))}
+ ${perSem}`;
+}
+
+function vTranskrip(){
+ const s=MEM(),h=HIST(s.id);
+ return `<h2>Transkrip sementara ${TAG.siakad}</h2>
+ <div class="grid">${card("IPK",`<div class="big">${IPK(s.id).toFixed(2)}</div>`)}${card("SKS lulus",`<div class="big">${sksLulus(s.id)}</div><div class="muted">nilai D tidak dihitung lulus</div>`)}</div>
+ ${card("Rincian mata kuliah",tbl(["Semester","Kode","Mata kuliah","SKS","Nilai","Mutu"],h.map(x=>[x.sm,x.kode,esc(x.nama),x.sks,badge(x.huruf,x.huruf==="D"?"bad":""),x.mutu.toFixed(2)])))}
+ <div class="note">Transkrip sementara ini bersifat dummy. Transkrip resmi diterbitkan BAAK setelah yudisium.</div>`;
+}
+
+function vKartu(){
+ const s=MEM();
+ const uts=gateCek(s.id,"KARTU_UTS"),uas=gateCek(s.id,"KARTU_UAS");
+ const kode=STATE.krs[s.id].draft;
+ const rows=kode.map(c=>[c,esc(OF(c).nama),`${presensi(s.id,c)}%`,uas.ok?'<span class="badge ok">Cetak</span>':'<span class="badge bad">Terkunci</span>']);
+ return `<h2>Kartu ujian ${TAG.siakad} ${TAG.gate}</h2>
+ <div class="grid2">${card("Kartu UTS",`${badge(uts.ok?"Terbuka":"Terkunci",uts.ok?"ok":"bad")}`+gateList(s.id,["KARTU_UTS"]))}${card("Kartu UAS",`${badge(uas.ok?"Terbuka":"Terkunci",uas.ok?"ok":"bad")}`+gateList(s.id,["KARTU_UAS"]))}</div>
+ ${card("Status cetak kartu UAS per mata kuliah",tbl(["Kode","Mata kuliah","Kehadiran","Kartu UAS"],rows))}`;
+}
+
+function vPresensi(){
+ const s=MEM();
+ return `<h2>Presensi ${TAG.siakad}</h2>${card("Kehadiran per mata kuliah (dummy)",tbl(["Kode","Mata kuliah","Kehadiran","Status"],STATE.krs[s.id].draft.map(c=>{const p=presensi(s.id,c);return [c,esc(OF(c).nama),`<div class="bar" style="width:140px"><i style="width:${p}%"></i></div> ${p}%`,p>=75?badge("Memenuhi","ok"):badge("Di bawah 75%","bad")]})))}`;
+}
+
+function vEdom(){
+ const s=MEM(),e=STATE.stud[s.id].edom;
+ const rows=COURSES.map(c=>[c.id,esc(c.nama),namaDosen(c.dosen),e.includes(c.id)?badge("Sudah diisi","ok"):`<button class="btn" onclick="act('edomIsi','${c.id}')">Isi kuesioner</button>`]);
+ return `<h2>EDOM (evaluasi dosen oleh mahasiswa) ${TAG.siakad}</h2>
+ <div class="note">Kartu UAS terbuka jika seluruh EDOM mata kuliah sudah diisi. Jawaban EDOM dibaca hanya sebagai agregat oleh pengelola.</div>
+ ${card("Daftar kuesioner",tbl(["Kode","Mata kuliah","Dosen","Status"],rows))}`;
+}
+/* ===== VIEW MAHASISWA (B): tagihan, MBKM, TA, layanan, pustaka, kalender, pesan, Moodle ===== */
+const reqSaya=sid=>STATE.req.filter(r=>r.sid===sid);
+const reqTabel=(list,opsi)=>list.length?tbl(["No","Jenis","Rincian","Tanggal","Tahap","Menunggu"],list.map(r=>[r.id,JENIS_LABEL[r.jenis]+(r.cat?` (${r.cat})`:""),esc(r.detail),fmt(r.tgl),`<div class="steps">${stepsHTML(r)}</div>`,reqDone(r)?badge("Selesai","ok"):WHO_LABEL[reqNextWho(r)]||"-"])):"<p class='muted'>Belum ada pengajuan.</p>";
+
+function vTagihan(){
+ const s=MEM(),st=STATE.stud[s.id];
+ const aksi=st.ukt==="Lunas"?'<span class="badge ok">Tidak ada tagihan</span>':st.ukt==="Menunggu verifikasi"?'<span class="badge warn">Menunggu verifikasi Keuangan</span>':`<button class="btn" onclick="act('uktBayar')">Bayar via Virtual Account (simulasi)</button>`;
+ return `<h2>Tagihan dan pembayaran ${TAG.keu}</h2>
+ <div class="grid">
+  ${card("UKT semester ini",`<div class="big">${rp(s.tagihan)}</div>${badge(st.ukt)}<div class="muted">Jatuh tempo 20 Des 2026 (dummy)</div><p>${aksi}</p>`)}
+  ${card("Dampak ke layanan",gateList(s.id,["KRS_AJUKAN"]))}
+ </div>
+ ${card("Riwayat pembayaran (dummy)",tbl(["Semester","Komponen","Jumlah","Status"],[["Ganjil 2025/2026","UKT",rp(3500000),badge("Lunas","ok")],["Genap 2025/2026","UKT",rp(3500000),badge("Lunas","ok")]]))}
+ <div class="note">Alur: bayar lewat VA, Keuangan memverifikasi lalu status berubah menjadi lunas. Pembayaran dummy tidak terhubung ke bank.</div>`;
+}
+
+function vMbkm(){
+ const s=MEM();
+ const opsi=MBKM_KEGIATAN.map(k=>`<option value="${k}">${k}</option>`).join("");
+ const list=reqSaya(s.id).filter(r=>r.jenis==="mbkm");
+ return `<h2>MBKM (Merdeka Belajar–Kampus Merdeka) ${TAG.siakad}</h2>
+ ${card("Ajukan kegiatan MBKM",`<select id="mbkm-k">${opsi}</select> <input id="mbkm-d" placeholder="Mitra / tujuan" style="width:240px"> <button class="btn" onclick="mbkmKirim()">Ajukan</button><p class="muted">Alur: dosen PA menyetujui, kaprodi memvalidasi, lalu kegiatan berjalan dan dikonversi ke SKS.</p>`)}
+ ${card("Status pengajuan MBKM",reqTabel(list))}`;
+}
+function mbkmKirim(){const k=document.getElementById("mbkm-k").value,d=document.getElementById("mbkm-d").value.trim();act("reqBuat","mbkm",`${k}${d?" · "+d:""}`)}
+
+function vTa(){
+ const s=MEM(),ta=STATE.ta[s.id]||{bimbingan:0,judul:"-"};
+ return `<h2>Tugas akhir dan kelulusan ${TAG.siakad}</h2>
+ <div class="grid">
+  ${card("Judul sementara",`<b>${esc(ta.judul)}</b>`)}
+  ${card("Bimbingan tercatat",`<div class="big">${ta.bimbingan}</div><div class="muted">minimal 8 kali untuk sidang</div>`)}
+ </div>
+ ${card("Syarat sidang, yudisium, dan wisuda",gateList(s.id,["SIDANG_TA","YUDISIUM","WISUDA"]))}`;
+}
+
+function vLayanan(){
+ const s=MEM();
+ const tiketOpsi=Object.keys(TIKET_CAT).map(c=>`<option>${c}</option>`).join("");
+ return `<h2>Layanan mahasiswa ${TAG.gate}</h2>
+ <div class="grid2">
+  ${card("Pengajuan cepat",`<p><button class="btn" onclick="act('reqBuat','surat','Surat keterangan aktif kuliah')">Surat keterangan aktif</button> <button class="btn" onclick="act('reqBuat','cuti','Cuti akademik semester berjalan')">Ajukan cuti</button> <button class="btn" onclick="act('reqBuat','bebas_pustaka','Surat bebas pustaka')">Surat bebas pustaka</button></p><p class="muted">Cuti: dosen PA lalu BAAK. Surat: BAAK memproses. Bebas pustaka: Perpustakaan memeriksa pinjaman.</p>`)}
+  ${card("Tiket ke petugas",`<select id="tk-c">${tiketOpsi}</select><br><textarea id="tk-i" rows="3" style="width:100%;margin-top:6px" placeholder="Tulis keluhan atau pertanyaan"></textarea><p><button class="btn" onclick="tiketKirim()">Kirim tiket</button></p>`)}
+ </div>
+ ${card("Riwayat pengajuan dan tahap",reqTabel(reqSaya(s.id).filter(r=>r.jenis!=="mbkm")))}
+ ${card("Pertanyaan umum (FAQ)",FAQ.map(([q,a])=>`<details style="margin:6px 0"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join(""))}`;
+}
+function tiketKirim(){const c=document.getElementById("tk-c").value,i=document.getElementById("tk-i").value.trim();if(!i){FLASH="Tulis isi tiket terlebih dahulu.";route();return}act("reqBuat","tiket",i,c)}
+
+function vPustakaMhs(){
+ const s=MEM(),p=STATE.pinjam[s.id]||[];
+ return `<h2>Perpustakaan ${TAG.pus}</h2>
+ ${card("Pinjaman aktif",p.length?tbl(["Judul","Tenggat","Status","Denda"],p.map(x=>{const d=x.kembali?0:Math.max(0,Math.floor((Date.parse(TODAY)-Date.parse(x.tenggat))/86400000));return [esc(x.judul),fmt(x.tenggat),x.kembali?badge("Dikembalikan","ok"):d>0?badge("Terlambat "+d+" hari","bad"):badge("Dipinjam","warn"),rp(d*1000)]})):"<p class='muted'>Tidak ada pinjaman.</p>")}
+ ${card("Bebas pustaka",`<p>${denda(s.id)===0&&pinjamAktif(s.id)===0?badge("Bebas","ok"):badge("Belum bebas","bad")} · total denda ${rp(denda(s.id))}</p>`)}`;
+}
+
+function vKalender(){
+ const mine=ALLACTS().filter(a=>a.tgl>=TODAY).sort(byTgl).slice(0,8);
+ return `<h2>Kalender akademik ${TAG.siakad}</h2>
+ ${card("Agenda semester Ganjil 2026/2027 (dummy)",tbl(["Tanggal","Kegiatan"],KALENDER.map(([t,k])=>[fmt(t),esc(k)])))}
+ ${card("Tenggat Moodle mendatang "+TAG.moodle,tbl(["Tanggal","Aktivitas","Mata kuliah"],mine.map(a=>[fmt(a.tgl),esc(a.nama),a.course])))}`;
+}
+
+const PRIV={
+ s1:[{dari:"Dr. Hendra Kusuma",tgl:"2026-12-10",subjek:"Revisi proyek akhir",isi:"Rina, perbaiki bagian validasi input pada program menu sebelum tenggat."}],
+ s2:[{dari:"Ratna Dewi",tgl:"2026-12-09",subjek:"Kardinalitas ERD",isi:"Dimas, ERD sudah baik. Periksa kembali kardinalitas relasi."}],
+ s3:[],s4:[]
+};
+function vPesan(){
+ const s=MEM();
+ return `<h2>Pesan ${TAG.gate}</h2>
+ ${card("Pengumuman kelas dari dosen",pengumumanList(s.id))}
+ ${card("Pesan privat (hanya pemilik akun)",(PRIV[s.id]||[]).map(m=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>${esc(m.subjek)}</b> <span class="muted">dari ${esc(m.dari)} · ${fmt(m.tgl)}</span><div>${esc(m.isi)}</div></div>`).join("")||"<p class='muted'>Tidak ada pesan.</p>")}
+ <div class="note">Pesan privat tidak bisa dibaca dosen, staf, atau admin. Aturan ini diterapkan di lapisan data.</div>`;
+}
+
+/* Moodle: kursus, detail, aktivitas, nilai, OBE, badge */
+function vKursus(){
+ const s=MEM();
+ return `<h2>Kursus saya ${TAG.moodle}</h2><div class="grid">${COURSES.map(c=>`<div class="card"><b>${c.id} · ${esc(c.nama)}</b><div class="muted">${c.sks} SKS · ${esc(namaDosen(c.dosen))}</div><div style="margin:10px 0" class="bar"><i style="width:${progres(s.id,c)}%"></i></div><div class="muted">Penyelesaian ${progres(s.id,c)}%</div><p><a href="#/kursus/${c.id}">Buka kursus →</a></p></div>`).join("")}</div>`;
+}
+function vKursusDetail(id){
+ const c=CRS(id);if(!c)return "<p>Kursus tidak ditemukan.</p>";
+ const s=MEM();
+ const rows=c.acts.map(a=>[`<a href="#/aktivitas/${a.cmid}">${esc(a.nama)}</a>`,`<span class="badge">${MODNAMA[a.mod]}</span>`,a.mg,fmt(a.tgl),selesai(s.id,a.cmid)?badge("Selesai","ok"):badge("Belum","warn"),skor(s.id,a)??"—"]);
+ const sumber=c.acts.filter(a=>["resource","book","page","url","folder","lesson"].includes(a.mod)).map(a=>`<li>${esc(a.nama)} <span class="muted">(${a.mod})</span></li>`).join("");
+ const cp=Object.entries(c.cpmk).map(([k,[t,p]])=>[`<b>${k}</b>`,esc(t),p,capaian(s.id,c,k)==null?"—":capaian(s.id,c,k)+"%"]);
+ return `<h2>${c.id} · ${esc(c.nama)} ${TAG.moodle}</h2>
+ ${card("Aktivitas dan penyelesaian",tbl(["Aktivitas","Modul","Minggu","Tenggat","Status","Nilai"],rows))}
+ <div class="grid2">${card("Sumber belajar "+TAG.moodle,`<ul>${sumber}</ul>`)}${card("Capaian CPMK "+TAG.obe,tbl(["Kode","Deskripsi","CPL","Capaian"],cp))}</div>`;
+}
+function vAktivitas(cmid){
+ const a=ALLACTS().find(x=>x.cmid==cmid);if(!a)return "<p>Aktivitas tidak ditemukan.</p>";
+ const s=MEM(),c=CRS(a.course),n=skor(s.id,a),sel=selesai(s.id,a.cmid);
+ let detail="";
+ if(a.mod==="assign")detail=`<p>Pengumpulan: ${kumpul(s.id,cmid)?badge("Dikumpulkan","ok"):badge("Belum dikumpulkan","warn")}</p><p class="muted">Sumber data: assign, assign_submission, assign_grades</p>`;
+ else if(a.mod==="quiz")detail=`<p>Nilai terbaik: ${n??"—"} · nilai lulus 60: <b>${n==null?"belum ada":n>=60?"Lulus":"Belum lulus"}</b></p><p class="muted">Sumber data: quiz, quiz_attempts, quiz_grades</p>`;
+ else if(a.mod==="forum")detail=`<p>Postingan Anda: ${rnd(s.id+cmid+"p",0,5)}</p><p class="muted">Sumber data: forum_discussions, forum_posts</p>`;
+ else if(a.mod==="lti")detail=`<p>Aktivitas eksternal (LTI). Status dari log peluncuran.</p>`;
+ else if(a.mod==="lesson")detail=`<p>Progres halaman: ${rnd(s.id+cmid,40,100)}%</p>`;
+ else detail=`<p>Ringkasan modul ${MODNAMA[a.mod]}.</p>`;
+ return `<h2>${esc(a.nama)} ${TAG.moodle}</h2><div class="muted">${c.id} · ${MODNAMA[a.mod]} · ${a.mg} · tenggat ${fmt(a.tgl)}</div>
+ <div class="grid" style="margin-top:12px">
+  ${card("Status",`<p>Penyelesaian: ${sel?badge("Selesai","ok"):badge("Belum","warn")}</p><p>Nilai: <b>${n??"—"}</b> / ${a.maks||"—"}</p>`)}
+  ${card("Detail modul "+TAG.moodle,detail)}
+  ${card("Keterkaitan OBE "+TAG.obe,a.cp.map(k=>`<span class="badge">${k}</span>`).join(" ")+`<p class="muted">Bobot nilai akhir ${a.bobot}%</p>`)}
+ </div>`;
+}
+function vNilaiMhs(){
+ const s=MEM();
+ return `<h2>Nilai Moodle ${TAG.moodle}</h2>`+COURSES.map(c=>{
+  const rows=c.acts.filter(a=>a.bobot>0).map(a=>{const v=skor(s.id,a);return [esc(a.nama),a.bobot+"%",v??"—",v==null?"—":(v*a.bobot/100).toFixed(1)]});
+  const f=akhir(s.id,c);
+  return card(`${c.id} · ${c.nama}`,tbl(["Komponen","Bobot","Nilai","Kontribusi"],rows)+`<p><b>Nilai akhir ${f==null?"—":f.toFixed(1)}</b> · huruf ${huruf(f)}</p>`);
+ }).join("");
+}
+function vObeMhs(){
+ const s=MEM();
+ const rows=COURSES.flatMap(c=>Object.entries(c.cpmk).map(([k,[t,p]])=>{const v=capaian(s.id,c,k);return [c.id,`<b>${k}</b>`,esc(t),p,v==null?"—":v+"%",v==null?"—":v>=60?badge("Tercapai","ok"):badge("Belum","bad")]}));
+ return `<h2>Capaian OBE ${TAG.obe}</h2>${card("Capaian CPMK",tbl(["MK","Kode","Deskripsi","CPL","Capaian","Status"],rows))}${card("Capaian CPL",CPLBars(s.id))}`;
+}
+function vBadge(){
+ const s=MEM();
+ return `<h2>Badge ${TAG.moodle}</h2><div class="grid">${BADGE.map(b=>`<div class="card"><b>${b.n}</b> ${b.ok(s.id)?badge("Diperoleh","ok"):badge("Belum","")}<div class="muted">${b.d}</div></div>`).join("")}</div>`;
+}
+/* ===== VIEW DOSEN: dasbor, kelas, input nilai, presensi, pengumuman, EDOM agregat, perwalian (PA), OBE kelas ===== */
+const kelasDiampu=()=>OFFERED.filter(o=>o.dosen===U.id);
+const mhsKelas=kode=>STUDIDS.filter(sid=>STATE.krs[sid].draft.includes(kode));
+const antrean=()=>STATE.req.filter(r=>!reqDone(r)&&canAct(r,reqNextWho(r)));
+const mhsPA=()=>STUDIDS.filter(sid=>STUD[sid].pa===U.id);
+const kelasTampil=cid=>{const c=CRS(cid);return c&&c.dosen===U.id};
+
+function vDasborDsn(){
+ const k=kelasDiampu(),pa=mhsPA(),antri=antrean().filter(r=>r.sid&&STUD[r.sid].pa===U.id);
+ const belum=COURSES.filter(c=>c.dosen===U.id&&!STATE.kunci[c.id]).length;
+ return `<h2>Dasbor dosen · ${esc(U.nama)}</h2>
+ <div class="grid">
+  ${card("Kelas diampu "+TAG.siakad,`<div class="big">${k.length}</div><div class="muted">semester ${SEM}</div>`)}
+  ${card("Mahasiswa bimbingan PA "+TAG.siakad,`<div class="big">${pa.length}</div><div class="muted">KRS menunggu Anda: ${STUDIDS.filter(sid=>STUD[sid].pa===U.id&&STATE.krs[sid].status==="Menunggu PA").length}</div>`)}
+  ${card("Pengajuan perlu tindakan "+TAG.siakad,`<div class="big">${antri.length}</div><div class="muted">cuti atau MBKM dari mahasiswa PA</div>`)}
+  ${card("Nilai LMS belum dikunci "+TAG.moodle,`<div class="big">${belum}</div><div class="muted">mata kuliah dengan Moodle</div>`)}
+ </div>
+ ${card("Kelas yang saya ampu",tbl(["Kode","Mata kuliah","Jadwal","Ruang","Peserta"],k.map(o=>[o.kode,esc(o.nama),`${o.hari} ${o.mulai}–${o.selesai}`,o.ruang,mhsKelas(o.kode).length+"/"+o.kuota])))}`;
+}
+
+function vKelasDsn(){
+ return `<h2>Kelas saya ${TAG.siakad}</h2>${card("Daftar kelas",tbl(["Kode","Mata kuliah","Jadwal","Aksi"],kelasDiampu().map(o=>[o.kode,esc(o.nama),`${o.hari} ${o.mulai}–${o.selesai}`,`<a href="#/nilai/${o.kode}">Nilai</a> · <a href="#/presensi/${o.kode}">Presensi</a> · <a href="#/obe-kelas/${o.kode}">OBE</a> · <a href="#/kursus/${o.kode}">Moodle</a>`])))}`;
+}
+
+function vNilaiInput(cid){
+ if(!kelasTampil(cid))return card("Akses ditolak",`<p>Nilai hanya bisa diinput oleh pengampu mata kuliah ini.</p>`);
+ const c=CRS(cid),kunci=!!STATE.kunci[cid];
+ const acts=c.acts.filter(a=>a.bobot>0);
+ const head=["Mahasiswa",...acts.map(a=>`${esc(a.nama)} <span class="muted">(${a.bobot}%)</span>`),"Akhir"];
+ const rows=mhsKelas(cid).map(sid=>{const st=stu(sid);return [esc(st.nama)+` <span class="muted">${st.nim}</span>`,...acts.map(a=>{const v=skor(sid,a);return `<input type="number" min="0" max="100" value="${v??""}" ${kunci?"disabled":""} onchange="act('nilaiSet','${a.cmid}','${sid}',this.value)">`}),huruf(akhir(sid,c))]});
+ return `<h2>Input nilai · ${c.id} ${TAG.moodle} ${TAG.obe}</h2>
+ ${kunci?'<div class="note">Nilai sudah dikunci. Perubahan memerlukan permohonan ke BAAK.</div>':'<div class="note">Nilai disimpan saat kolom diubah. Kunci nilai setelah masa entri selesai.</div>'}
+ ${card("Daftar nilai",tbl(head,rows))}
+ <button class="btn" ${kunci?"disabled":""} onclick="act('kunciNilai','${cid}')">Kunci nilai ${c.id}</button>`;
+}
+
+function vPresensiDsn(cid){
+ if(!kelasTampil(cid))return card("Akses ditolak","<p>Presensi hanya untuk pengampu.</p>");
+ return `<h2>Presensi · ${cid} ${TAG.siakad}</h2>${card("Kehadiran mahasiswa (dummy)",tbl(["Mahasiswa","Kehadiran","Status"],mhsKelas(cid).map(sid=>{const p=presensi(sid,cid);return [esc(stu(sid).nama),`${p}%`,p>=75?badge("Memenuhi","ok"):badge("Di bawah 75%","bad")]})))}<div class="note">Gerbang UTS dan UAS membaca nilai ini: kehadiran minimal 75%.</div>`;
+}
+
+function vPengumumanDsn(){
+ const mine=STATE.pengumuman.filter(p=>p.dari===U.id);
+ const opsi=kelasDiampu().map(o=>`<option value="${o.kode}">${o.kode} · ${esc(o.nama)}</option>`).join("");
+ return `<h2>Pengumuman kelas ${TAG.siakad}</h2>
+ ${card("Buat pengumuman",`<select id="um-k">${opsi}</select><br><textarea id="um-i" rows="3" style="width:100%;margin-top:6px" placeholder="Tulis pengumuman untuk kelas"></textarea><p><button class="btn" onclick="umumkanKirim()">Kirim ke kelas</button></p>`)}
+ ${card("Riwayat",mine.length?mine.map(p=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><span class="badge">${p.kelas}</span> <span class="muted">${fmt(p.tgl)}</span><div>${esc(p.isi)}</div></div>`).join(""):"<p class='muted'>Belum ada pengumuman.</p>")}`;
+}
+function umumkanKirim(){const k=document.getElementById("um-k").value,i=document.getElementById("um-i").value;act("umumkan",k,i)}
+
+function vEdomHasil(){
+ return `<h2>Hasil EDOM (agregat) ${TAG.siakad}</h2>
+ ${card("Ringkasan per mata kuliah",tbl(["Kode","Mata kuliah","Peserta","Sudah isi EDOM","Rata-rata skor (1–5, dummy)"],kelasDiampu().map(o=>{const n=mhsKelas(o.kode);const isi=n.filter(sid=>STATE.stud[sid].edom.includes(o.kode)).length;return [o.kode,esc(o.nama),n.length,`${isi}/${n.length}`,(rnd(o.kode,36,48)/10).toFixed(1)]})))}
+ <div class="note">Dosen hanya melihat agregat. Jawaban per mahasiswa tidak ditampilkan.</div>`;
+}
+
+function vPerwalian(){
+ const pa=mhsPA();
+ const krs=pa.map(sid=>{const st=stu(sid),k=STATE.krs[sid];return [esc(st.nama),st.nim,badge(k.status),k.status==="Menunggu PA"?`<button class="btn" onclick="act('paKrs','${sid}',true)">Setujui</button> <button class="btn ghost" onclick="act('paKrs','${sid}',false)">Kembalikan</button>`:"-"]});
+ const req=antrean().filter(r=>canAct(r,"pa"));
+ return `<h2>Perwalian (dosen PA) ${TAG.siakad}</h2>
+ ${card("Persetujuan KRS mahasiswa bimbingan",tbl(["Mahasiswa","NIM","Status KRS","Aksi"],krs))}
+ ${card("Pengajuan cuti dan MBKM menunggu PA",req.length?tbl(["Jenis","Mahasiswa","Rincian","Aksi"],req.map(r=>[JENIS_LABEL[r.jenis],esc(stu(r.sid).nama),esc(r.detail),`<button class="btn" onclick="act('reqNext',${r.id})">Setujui langkah ini</button>`])):"<p class='muted'>Tidak ada pengajuan menunggu.</p>")}`;
+}
+
+function vObeKelas(cid){
+ const c=CRS(cid);
+ if(!c||c.dosen!==U.id)return card("Akses ditolak","<p>Capaian kelas hanya untuk pengampu.</p>");
+ const rows=Object.entries(c.cpmk).map(([k,[t,p]])=>{const xs=mhsKelas(cid).map(sid=>capaian(sid,c,k)).filter(v=>v!=null);const r=xs.length?Math.round(xs.reduce((a,b)=>a+b)/xs.length):null;return [`<b>${k}</b>`,esc(t),p,r==null?"—":r+"%",r==null?"—":r>=60?badge("Tercapai","ok"):badge("Belum","bad")]});
+ return `<h2>Capaian OBE kelas ${c.id} ${TAG.obe}</h2>${card("Rata-rata capaian CPMK (agregat kelas)",tbl(["Kode","CPMK","CPL","Rata-rata","Status"],rows))}<div class="note">Capaian dihitung dari nilai Moodle dan dipetakan ke CPMK. Dipakai untuk laporan kurikulum prodi.</div>`;
+}
+
+function vKursusDsn(){
+ return `<h2>Kursus Moodle saya ${TAG.moodle}</h2><div class="grid">${COURSES.filter(c=>c.dosen===U.id).map(c=>`<div class="card"><b>${c.id} · ${esc(c.nama)}</b><div class="muted">${c.acts.length} aktivitas · ${c.acts.filter(a=>a.maks>0).length} dinilai</div><p><a href="#/nilai/${c.id}">Input nilai</a> · <a href="#/kursus/${c.id}">Lihat kursus</a></p></div>`).join("")||"<p class='muted'>Tidak ada kursus Moodle.</p>"}</div>`;
+}
+/* ===== VIEW STAF: antrean bersama, kaprodi, BAAK, keuangan, perpustakaan ===== */
+const jumlahAntre=()=>antrean().length;
+function vAntrean(){
+ const list=antrean();
+ const isiBaris=r=>[JENIS_LABEL[r.jenis]+(r.cat?` (${r.cat})`:""),esc(stu(r.sid).nama)+` <span class="muted">${r.sid}</span>`,esc(r.detail),fmt(r.tgl),`<div class="steps">${stepsHTML(r)}</div>`,`<button class="btn" onclick="act('reqNext',${r.id})">Lanjutkan</button>`];
+ return `<h2>Antrean pengajuan ${TAG.siakad}</h2>
+ ${card("Menunggu tindakan Anda ("+list.length+")",list.length?tbl(["Jenis","Mahasiswa","Rincian","Tanggal","Tahap","Aksi"],list.map(isiBaris)):"<p class='muted'>Tidak ada antrean.</p>")}
+ <div class="note">Data mahasiswa yang ditampilkan dibatasi pada yang dibutuhkan untuk keputusan ini.</div>`;
+}
+
+function vDasborKaprodi(){
+ const pr=STUDIDS;const ipk=(pr.reduce((a,s)=>a+IPK(s),0)/pr.length).toFixed(2);
+ return `<h2>Dasbor kaprodi · S1 Informatika</h2><div class="grid">
+ ${card("Antrean pengajuan "+TAG.siakad,`<div class="big">${jumlahAntre()}</div>`)}
+ ${card("Rata-rata IPK prodi (contoh 4 mahasiswa) "+TAG.siakad,`<div class="big">${ipk}</div>`)}
+ ${card("Kelas semester ini "+TAG.siakad,`<div class="big">${OFFERED.length}</div>`)}
+ </div>`;
+}
+function vKurikulum(){
+ const rows=COURSES.flatMap(c=>Object.entries(c.cpmk).map(([k,[t,p]])=>[c.id,`<b>${k}</b>`,esc(t),p,esc(CPL[p])]));
+ const cov=Object.keys(CPL).map(k=>[k,esc(CPL[k]),rows.filter(r=>r[3]===k).length+" CPMK"]);
+ return `<h2>Kurikulum dan pemetaan CPL ${TAG.obe}</h2>
+ ${card("Pemetaan CPMK ke CPL (per mata kuliah)",tbl(["MK","Kode","CPMK","CPL","Deskripsi CPL"],rows))}
+ ${card("Cakupan CPL",tbl(["CPL","Deskripsi","Jumlah CPMK"],cov))}`;
+}
+function vRekapKaprodi(){
+ return `<h2>Rekap kelas ${TAG.moodle} ${TAG.siakad}</h2>${card("Mata kuliah semester ini",tbl(["Kode","Mata kuliah","Dosen","Rata-rata nilai akhir","Nilai dikunci"],COURSES.map(c=>{const xs=STUDIDS.map(s=>akhir(s,c)).filter(v=>v!=null);const r=xs.length?(xs.reduce((a,b)=>a+b)/xs.length).toFixed(1):"—";return [c.id,esc(c.nama),esc(namaDosen(c.dosen)),r,STATE.kunci[c.id]?badge("Terkunci","ok"):badge("Belum","warn")]})))}`;
+}
+
+function vDasborBaak(){
+ const aktif=STUDIDS.filter(s=>STATE.stud[s].status==="Aktif").length,cuti=STUDIDS.filter(s=>STATE.stud[s].status==="Cuti").length;
+ return `<h2>Dasbor BAAK · ${FAK}</h2><div class="grid">
+ ${card("Mahasiswa aktif (contoh) "+TAG.siakad,`<div class="big">${aktif}</div><div class="muted">cuti: ${cuti}</div>`)}
+ ${card("Antrean pengajuan "+TAG.siakad,`<div class="big">${jumlahAntre()}</div>`)}
+ ${card("KRS disetujui "+TAG.siakad,`<div class="big">${STUDIDS.filter(s=>STATE.krs[s].status==="Disetujui").length}</div>`)}
+ </div>`;
+}
+function vStatusMhs(){
+ const rows=STUDIDS.map(sid=>{const st=stu(sid),s=STATE.stud[sid];return [esc(st.nama),st.nim,badge(s.status),badge(s.ukt),badge(STATE.krs[sid].status),`<select onchange="act('statusSet','${sid}',this.value)">${["Aktif","Cuti","Non-aktif"].map(o=>`<option ${o===s.status?"selected":""}>${o}</option>`).join("")}</select>`]});
+ return `<h2>Status akademik mahasiswa ${TAG.siakad}</h2>${card("Ubah status (tercatat di log)",tbl(["Mahasiswa","NIM","Status","UKT","KRS","Ubah"],rows))}
+ <div class="note">Mengubah status menjadi Cuti otomatis menonaktifkan KRS. Perubahan dicatat di log admin.</div>`;
+}
+function vKrsDisetujui(){
+ return `<h2>KRS disetujui ${TAG.siakad}</h2>${card("Rekap KRS",tbl(["Mahasiswa","Status KRS","SKS","Maks SKS"],STUDIDS.map(sid=>[esc(stu(sid).nama),badge(STATE.krs[sid].status),sksDraft(STATE.krs[sid].draft),maxSks(sid)])))}`;
+}
+function vPddikti(){
+ return `<h2>Pelaporan PDDikti (Neo Feeder) ${TAG.pd}</h2>
+ ${card("Status blok data semester berjalan",tbl(["Blok data","Status","Tanggal"],PDDIKTI.map(([a,b,c])=>[a,badge(b,bk(b)),c])))}
+ <div class="note">Sinkronisasi ke PDDikti dilakukan operator kampus melalui Neo Feeder. Mockup ini hanya menampilkan status, tidak mengirim data.</div>`;
+}
+function vYudisium(){
+ return `<h2>Pemeriksaan kelulusan ${TAG.gate}</h2>
+ ${card("Status gerbang sidang dan yudisium per mahasiswa",STUDIDS.map(sid=>{const a=gateCek(sid,"SIDANG_TA"),b=gateCek(sid,"YUDISIUM");return `<div style="margin:8px 0"><b>${esc(stu(sid).nama)}</b> · sidang ${badge(a.ok?"Terbuka":"Terkunci",a.ok?"ok":"bad")} yudisium ${badge(b.ok?"Terbuka":"Terkunci",b.ok?"ok":"bad")}<ul style="margin:4px 0">${a.list.map(x=>`<li>${x.ok?"✔":"✖"} ${esc(x.l)}</li>`).join("")}</ul></div>`}).join(""))}`;
+}
+
+function vDasborKeu(){
+ const piutang=STUDIDS.filter(s=>STATE.stud[s].ukt!=="Lunas").reduce((a,s)=>a+STUD[s].tagihan,0);
+ return `<h2>Dasbor keuangan ${TAG.keu}</h2><div class="grid">
+ ${card("Piutang UKT (contoh)",`<div class="big">${rp(piutang)}</div>`)}
+ ${card("Menunggu verifikasi "+TAG.keu,`<div class="big">${STUDIDS.filter(s=>STATE.stud[s].ukt==="Menunggu verifikasi").length}</div>`)}
+ </div>`;
+}
+function vTagihanKeu(){
+ const rows=STUDIDS.map(sid=>{const st=stu(sid),u=STATE.stud[sid].ukt;return [esc(st.nama),st.nim,rp(STUD[sid].tagihan),badge(u),u==="Menunggu verifikasi"?`<button class="btn" onclick="act('uktVerif','${sid}')">Verifikasi</button>`:"-"]});
+ return `<h2>Tagihan UKT ${TAG.keu}</h2>${card("Daftar tagihan semester ini",tbl(["Mahasiswa","NIM","Tagihan","Status","Aksi"],rows))}
+ <div class="note">Keuangan tidak melihat nilai atau data akademik lain. Tampilan ini hanya memuat data tagihan.</div>`;
+}
+
+function vDasborPustaka(){
+ const pinjam=STUDIDS.reduce((a,s)=>a+pinjamAktif(s),0);
+ return `<h2>Dasbor perpustakaan ${TAG.pus}</h2><div class="grid">
+ ${card("Pinjaman aktif",`<div class="big">${pinjam}</div>`)}
+ ${card("Antrean bebas pustaka "+TAG.siakad,`<div class="big">${antrean().filter(r=>r.jenis==="bebas_pustaka").length}</div>`)}
+ </div>`;
+}
+function vPinjamPustaka(){
+ const rows=[];
+ STUDIDS.forEach(sid=>(STATE.pinjam[sid]||[]).forEach((p,i)=>rows.push([esc(stu(sid).nama),esc(p.judul),fmt(p.tenggat),p.kembali?badge("Kembali "+fmt(p.kembali),"ok"):badge("Dipinjam","warn"),rp(denda(sid)),p.kembali?"-":`<button class="btn" onclick="act('pustakaKembali','${sid}',${i})">Catat kembali</button>`])));
+ return `<h2>Pinjaman dan bebas pustaka ${TAG.pus}</h2>${card("Daftar pinjaman",rows.length?tbl(["Mahasiswa","Judul","Tenggat","Status","Denda","Aksi"],rows):"<p class='muted'>Tidak ada pinjaman.</p>")}`;
+}
+/* ===== VIEW PIMPINAN, ORANG TUA, ADMIN TI ===== */
+function vDasborPimpinan(){
+ const ipkAvg=(STUDIDS.reduce((a,s)=>a+IPK(s),0)/STUDIDS.length).toFixed(2);
+ const mbkm=STATE.req.filter(r=>r.jenis==="mbkm").length;
+ const pddBelum=PDDIKTI.filter(x=>/Belum/.test(x[1])).length;
+ return `<h2>Dasbor pimpinan (indikator, agregat) ${TAG.siakad}</h2>
+ <div class="grid">${IKU_SEED.map(([a,b])=>card(a+" (dummy)",`<div class="big">${b}</div>`)).join("")}</div>
+ <div class="grid">
+  ${card("IPK rata-rata (contoh kelompok) "+TAG.siakad,`<div class="big">${ipkAvg}</div><div class="muted">batas dosen : mahasiswa S1 1:60 (acuan regulasi)</div>`)}
+  ${card("Pengajuan MBKM aktif "+TAG.siakad,`<div class="big">${mbkm}</div>`)}
+  ${card("Blok PDDikti belum lengkap "+TAG.pd,`<div class="big">${pddBelum}</div><div class="muted">dari ${PDDIKTI.length} blok semester berjalan</div>`)}
+ </div>
+ ${card("Capaian CPL universitas (contoh prodi)",CPLBars("s1"))}
+ <div class="note">Pimpinan melihat agregat. Tidak ada data nilai atau tagihan per mahasiswa di halaman ini.</div>`;
+}
+function vIkuDetail(){
+ return `<h2>Indikator dan pelaporan ${TAG.pd}</h2>${card("Status pelaporan PDDikti",tbl(["Blok data","Status","Tanggal"],PDDIKTI.map(([a,b,c])=>[a,badge(b,bk(b)),c])))}${card("Indikator kinerja (dummy)",tbl(["Indikator","Nilai"],IKU_SEED))}`;
+}
+
+function vRingkasanOrtu(){
+ const s=stu(U.anak),st=STATE.stud[s.id];
+ if(!STATE.consent[s.id])return card("Belum diizinkan",`<p>${esc(s.nama)} belum mengizinkan ringkasan ini dibagikan. Akses orang tua hanya terbuka jika mahasiswa mengizinkannya dari halaman Profil.</p>`);
+ const hadirRata=Math.round(STATE.krs[s.id].draft.reduce((a,c)=>a+presensi(s.id,c),0)/Math.max(1,STATE.krs[s.id].draft.length));
+ return `<h2>Ringkasan untuk orang tua · ${esc(s.nama)} ${TAG.siakad}</h2>
+ <div class="grid">
+  ${card("Status akademik",badge(st.status))}
+  ${card("Status UKT",badge(st.ukt))}
+  ${card("Status KRS",badge(STATE.krs[s.id].status))}
+  ${card("Kehadiran rata-rata",`<div class="big">${hadirRata}%</div>`)}
+ </div>
+ <div class="note">Ringkasan ini hanya memuat status dan kehadiran. Nilai detail dan pesan privat tidak ditampilkan. Mahasiswa dapat mencabut izin kapan saja.</div>`;
+}
+
+const PETA=[
+ ["Moodle DB (MySQL, read-only)","mdl_course, mdl_course_modules","Kursus dan aktivitas (LMS)","ETL ke skema moodle_raw"],
+ ["Moodle DB","mdl_grade_items, mdl_grade_grades","Nilai dan rapor LMS","ETL incremental"],
+ ["Moodle DB","mdl_course_modules_completion","Penyelesaian aktivitas","ETL"],
+ ["Moodle DB","mdl_quiz, mdl_quiz_attempts","Kuis dan percobaan","ETL; pass grade via Web Service"],
+ ["Moodle DB","mdl_assign, mdl_assign_submission","Tugas dan pengumpulan","ETL; file dari moodledata"],
+ ["Moodle DB","mdl_logstore_standard_log","Log dan laporan","Kolom IP dibuang"],
+ ["Moodle Web Service","core_webservice_get_site_info","Cek koneksi dan versi","REST, token khusus"],
+ ["SIAKAD (dummy)","KRS, KHS, jadwal, status akademik","KRS, KHS, Gerbang, Perwalian","API atau DB terpisah, read-only"],
+ ["Keuangan (dummy)","tagihan UKT dan pembayaran VA","Tagihan, Gerbang KRS","Webhook pembayaran"],
+ ["Perpustakaan (dummy)","pinjaman dan denda","Bebas pustaka, Gerbang sidang","API, read-only"],
+ ["OBE (data kampus)","CPL, CPMK, pemetaan","Capaian OBE, Kurikulum","Ditulis di PostgreSQL LMS"],
+ ["PDDikti (Neo Feeder)","status pelaporan","Pelaporan (BAAK, pimpinan)","Sinkron oleh operator, bukan LMS"],
+ ["SSO kampus (dummy)","identitas dan peran","Login semua peran","OIDC/SAML, tidak menyimpan kata sandi"]
+];
+function vPetaAdmin(){
+ return `<h2>Peta integrasi ${TAG.moodle} ${TAG.siakad} ${TAG.gate}</h2>${card("Sumber, tabel atau endpoint, halaman",tbl(["Sumber","Tabel atau endpoint","Halaman portal","Catatan"],PETA.map(r=>r.map(x=>esc(x)))))}`;
+}
+const FITUR=[
+ ["Kursus dan struktur","course, course_sections, course_modules","Terverifikasi"],
+ ["Penilaian","grade_items, grade_categories, grade_grades, grade_grades_history","Terverifikasi"],
+ ["Kuis","quiz, quiz_attempts, quiz_grades","Terverifikasi"],
+ ["Tugas","assign, assign_submission, assign_grades","Terverifikasi"],
+ ["Forum","forum, forum_discussions, forum_posts","Terverifikasi"],
+ ["Lesson, workshop, choice, feedback","lesson, workshop, choice, feedback","Terverifikasi"],
+ ["SCORM, H5P, LTI","scorm, h5pactivity, lti","Terverifikasi"],
+ ["Wiki, glossary, data, buku","wiki, glossary, data, book","Terverifikasi"],
+ ["Log","logstore_standard_log","Terverifikasi"],
+ ["Badge","badge, badge_issued","Terverifikasi"],
+ ["Gradingform (rubrik)","gradingform_*","Belum diverifikasi"],
+ ["BigBlueButton","bigbluebuttonbn","Belum diverifikasi"],
+ ["Plugin pengumpulan dan umpan balik tugas","assignsubmission_*, assignfeedback_*","Belum diverifikasi"],
+ ["Folder, page, URL, label","folder, page, url, label","Belum diverifikasi"]
+];
+function vInventarisAdmin(){
+ return `<h2>Inventaris fitur Moodle 3.11 ${TAG.moodle}</h2>${card("Fitur, tabel, status verifikasi",tbl(["Fitur","Tabel","Status"],FITUR.map(([a,b,c])=>[esc(a),esc(b),badge(c,c==="Terverifikasi"?"ok":"warn")])))}`;
+}
+function vAksesAdmin(){
+ const modul=MODUL_ALL;
+ const rows=modul.map(m=>[m,...Object.keys(ROLE_LABEL).map(r=>AKSES[r].includes(m)?"✔":"")]);
+ return `<h2>Matriks akses peran ${TAG.gate}</h2>${card("Modul yang boleh dibuka tiap peran",`<div style="overflow:auto">${tbl(["Modul",...Object.keys(ROLE_LABEL)],rows)}</div>`)}
+ <div class="note">Akses dicek dua kali: di navigasi dan di lapisan data. Data pesan privat dan IP tidak pernah dikirim ke peran yang tidak berhak.</div>`;
+}
+function vLogAdmin(){
+ const seed=[["2026-12-14 08:12","Rina Maharani","submit_assignment","Tugas 1 · IF101"],["2026-12-13 16:05","Dr. Hendra Kusuma","nilai_kunci","IF101"],["2026-12-11 07:30","Admin Pusat TI","sync_etl","moodle_raw.grade_grades (incremental)"]];
+ const rows=[...STATE.log.map(l=>[l.w,esc(l.u),l.a,esc(l.k)]),...seed.map(l=>[l[0],esc(l[1]),l[2],esc(l[3])])];
+ return `<h2>Log aktivitas ${TAG.moodle} ${TAG.gate}</h2>${card("Log terbaru (tanpa kolom IP)",tbl(["Waktu","Pengguna","Aksi","Konteks"],rows))}`;
+}
+function vSinkronAdmin(){
+ return `<h2>Sinkronisasi data Moodle ${TAG.moodle}</h2>${card("Status ETL (dummy)",tbl(["Tabel","Mode","Terakhir","Baris"],[["grade_grades","incremental (timemodified, overlap 120 dtk)","2026-12-15 06:00","184.210"],["quiz_attempts","incremental","2026-12-15 06:00","9.842"],["course_modules_completion","id-append","2026-12-15 06:00","61.007"],["logstore_standard_log","id-append","2026-12-15 06:00","2.104.553"]]))}
+ <div class="note">Penghapusan di Moodle tidak terdeteksi pada mode incremental. Jalankan rekonsiliasi penuh secara berkala.</div>`;
+}
+function vResetAdmin(){
+ return `<h2>Reset data demo</h2>${card("Kembalikan semua data demo ke kondisi awal",`<p class="muted">Hanya untuk mockup. Menghapus semua perubahan yang dibuat selama sesi ini.</p><button class="btn" onclick="act('reset')">Reset data demo</button>`)}`;
+}
+/* ===== 25 · Tampilan lengkap dosen dan mahasiswa (dummy) ===== */
+const HARI_URUT=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const HARI_SEKARANG=()=>["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][new Date(TODAY+"T00:00:00Z").getUTCDay()];
+const dAdd=(iso,n)=>{const [y,m,d]=iso.split("-").map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const tglPertemuan=n=>dAdd("2026-09-07",7*(n-1));
+const kodeBadge=k=>k==="H"?badge("H","ok"):k==="A"?badge("A","bad"):badge(k,"warn");
+const namaAkunFs=id=>{const a=ACCOUNTS.find(x=>x.id===id);return a?a.nama:id};
+const tugasBelum=()=>COURSES.filter(c=>c.dosen===U.id).flatMap(c=>c.acts.filter(a=>a.maks>0).flatMap(a=>mhsKelas(c.id).filter(s=>kumpul(s,a.cmid)&&STATE.nilai[a.cmid+"|"+s]==null))).length;
+const pilihKelas=(daftar,path)=>daftar.map(o=>`<a href="#/${path}/${o.kode}" class="btn" style="display:inline-block;margin:4px">${o.kode} · ${esc(o.nama)}</a>`).join("")||"<p class='muted'>Belum ada kelas.</p>";
+
+/* Aksi form (dipanggil dari tombol) */
+function forumPostKirim(){const cid=document.getElementById("fp-k").value,isi=document.getElementById("fp-i").value;act("forumPost",cid,isi)}
+function forumBalasKirim(id){const v=document.getElementById("fb-"+id).value;act("forumBalas",id,v)}
+function bimbinganKirim(sid){const v=document.getElementById("bc-"+sid).value;act("bimbinganCatat",sid,v)}
+function bapKirim(cid){const n=document.getElementById("bap-n").value,t=document.getElementById("bap-t").value;act("bapSimpan",cid,Number(n),t)}
+
+/* Jadwal mingguan: kolom per hari, setiap kelas sebagai kartu */
+function jadwalGrid(items,judul,extra){
+ const hariIni=HARI_SEKARANG();
+ return `<h2>${judul} ${TAG.siakad}</h2><div class="grid">${HARI_URUT.map(h=>{
+  const xs=items.filter(o=>o.hari===h).sort((a,b)=>a.mulai.localeCompare(b.mulai));
+  return card(h+(h===hariIni?" (hari ini)":""),xs.length?xs.map(o=>`<div style="border-left:4px solid #2563eb;padding:6px 8px;margin:6px 0;background:#f8fafc"><b>${esc(o.kode)}</b> ${esc(o.nama)}<div class="muted">${o.mulai}–${o.selesai} · ${esc(o.ruang)} · ${o.sks} SKS</div>${extra?extra(o):""}</div>`).join(""):"<p class='muted'>Tidak ada kelas.</p>");
+ }).join("")}</div>`;
+}
+
+/* ---------- MAHASISWA ---------- */
+function vJadwalMhs(){
+ const sid=sidOf();
+ const xs=OFFERED.filter(o=>STATE.krs[sid].draft.includes(o.kode));
+ if(!xs.length)return `<h2>Jadwal kuliah ${TAG.siakad}</h2>${card("Jadwal","<p class='muted'>Belum ada mata kuliah pada draf KRS.</p>")}`;
+ return jadwalGrid(xs,"Jadwal kuliah saya",o=>`<div class="muted">${esc(namaDosen(o.dosen))}</div><div style="margin-top:4px"><a href="#/kursus">Materi Moodle</a></div>`)+`<p>Total SKS draf: <b>${sksDraft(STATE.krs[sid].draft)}</b></p>`;
+}
+
+function vPresensiMhs(){
+ const sid=sidOf();
+ const kodes=OFFERED.map(o=>o.kode).filter(k=>STATE.krs[sid].draft.includes(k));
+ if(!kodes.length)return `<h2>Presensi ${TAG.siakad}</h2>${card("Presensi","<p class='muted'>Belum ada kelas pada KRS.</p>")}`;
+ const rows=[...Array(14)].map((_,i)=>[`${i+1}`,fmt(tglPertemuan(i+1)),...kodes.map(k=>kodeBadge(kodeHadir(sid,k,i+1)))]);
+ const total=["<b>Kehadiran</b>","",...kodes.map(k=>{const h=[...Array(14)].filter((_,i)=>kodeHadir(sid,k,i+1)==="H").length;return `<b>${Math.round(h/14*100)}%</b>`})];
+ rows.push(total);
+ return `<h2>Presensi per pertemuan ${TAG.siakad}</h2>${card("Rincian kehadiran (dummy)",`<div style="overflow-x:auto">${tbl(["Pertemuan","Tanggal",...kodes],rows)}</div>`)}
+ <div class="note">H = hadir, S = sakit, I = izin, A = alpa. Batas minimal kehadiran untuk kartu UTS dan UAS adalah 75%.</div>`;
+}
+
+function vTugasMhs(){
+ const sid=sidOf();
+ const items=COURSES.filter(c=>STATE.krs[sid].draft.includes(c.id)).flatMap(c=>c.acts.filter(a=>a.maks>0).map(a=>({...a,kelas:c.id})));
+ items.sort((a,b)=>a.tgl.localeCompare(b.tgl));
+ const belum=items.filter(a=>!kumpul(sid,a.cmid)).length;
+ const rows=items.map(a=>{
+  const sudah=kumpul(sid,a.cmid);
+  const st=sudah?badge("Terkumpul","ok"):a.tgl<TODAY?badge("Terlambat","bad"):badge("Belum","warn");
+  const n=skor(sid,a);
+  return [`${esc(a.nama)} <span class="muted">${esc(a.kelas)}</span>`,fmt(a.tgl),st,n==null?"—":n,sudah?"—":`<button class="btn" onclick="act('tugasKumpul',${a.cmid})">Kumpulkan</button>`];
+ });
+ return `<h2>Tugas dan tenggat ${TAG.moodle}</h2>
+ ${card("Ringkasan",`<div class="big">${belum}</div><div class="muted">tugas belum dikumpulkan dari ${items.length} aktivitas</div>`)}
+ ${card("Daftar tugas (urut tenggat)",rows.length?tbl(["Aktivitas","Tenggat","Status","Nilai","Aksi"],rows):"<p class='muted'>Belum ada tugas.</p>")}
+ <div class="note">Pengumpulan tersimpan di data demo ini. Nilai tampil setelah tugas terkumpul dan dinilai dosen.</div>`;
+}
+
+function forumList(posts){
+ if(!posts.length)return "<p class='muted'>Belum ada topik.</p>";
+ return posts.slice().sort((a,b)=>b.id-a.id).map(p=>`<div style="border-bottom:1px solid #e5e7eb;padding:8px 0">
+  <span class="badge">${esc(p.cid)}</span> <b>${esc(namaAkunFs(p.dari))}</b> <span class="muted">${fmt(p.tgl)}</span>
+  <div style="margin:4px 0">${esc(p.isi)}</div>
+  ${p.balasan.map(b=>`<div style="margin-left:16px;padding:4px 8px;background:#f1f5f9;border-radius:6px;margin-top:4px"><b>${esc(namaAkunFs(b.dari))}</b> <span class="muted">${fmt(b.tgl)}</span><div>${esc(b.isi)}</div></div>`).join("")}
+  ${canForum(p.cid)?`<div style="margin-top:6px"><input id="fb-${p.id}" placeholder="Tulis balasan" style="width:70%"> <button class="btn" onclick="forumBalasKirim(${p.id})">Balas</button></div>`:""}
+ </div>`).join("");
+}
+function vForumView(judul,posts,opsi,catatan){
+ return `<h2>${judul} ${TAG.siakad}</h2>
+ ${card("Mulai topik baru",opsi?`<select id="fp-k">${opsi}</select><br><textarea id="fp-i" rows="2" style="width:100%;margin-top:6px" placeholder="Tulis pertanyaan atau diskusi (jangan cantumkan data pribadi)"></textarea><p><button class="btn" onclick="forumPostKirim()">Kirim ke forum</button></p>`:"<p class='muted'>Belum ada kelas.</p>")}
+ ${card("Topik diskusi ("+posts.length+")",forumList(posts))}
+ <div class="note">${catatan}</div>`;
+}
+function vForumMhs(){
+ const sid=sidOf();
+ const kelas=OFFERED.filter(o=>STATE.krs[sid].draft.includes(o.kode));
+ const posts=STATE.forum.filter(p=>STATE.krs[sid].draft.includes(p.cid));
+ const opsi=kelas.map(o=>`<option value="${o.kode}">${o.kode} · ${esc(o.nama)}</option>`).join("");
+ return vForumView("Forum kelas",posts,opsi,"Forum hanya terbuka untuk mahasiswa yang terdaftar di kelas tersebut. Dosen pengampu ikut membalas.");
+}
+
+function vDokumenMhs(){
+ const sid=sidOf(),s=STATE.stud[sid],k=STATE.krs[sid];
+ const uts=gateCek(sid,"KARTU_UTS").ok,uas=gateCek(sid,"KARTU_UAS").ok;
+ const rows=[
+  ["Kartu Rencana Studi · Ganjil 2026/2027",k.status==="Disetujui"?badge("Disetujui","ok"):badge(k.status,"warn")],
+  ["Kartu Hasil Studi · Genap 2025/2026",badge("Tersedia","ok")],
+  ["Transkrip nilai sementara",badge("Tersedia","ok")],
+  ["Kartu ujian UTS",uts?badge("Tersedia","ok"):badge("Terkunci (lihat Gerbang)","bad")],
+  ["Kartu ujian UAS",uas?badge("Tersedia","ok"):badge("Terkunci (lihat Gerbang)","bad")],
+  ["Bukti pembayaran UKT",s.ukt==="Lunas"?badge("Tersedia","ok"):badge("Belum tersedia","warn")],
+  ["Surat keterangan aktif kuliah",s.status==="Aktif"?badge("Tersedia","ok"):badge("Tidak tersedia","bad")]
+ ];
+ return `<h2>Dokumen saya ${TAG.siakad}</h2>${card("Dokumen akademik (dummy)",tbl(["Dokumen","Status"],rows))}
+ <div class="note">Dokumen dibuat otomatis dari data demo dan tidak dapat diunduh di mockup ini. Dokumen resmi hanya diterbitkan BAAK.</div>`;
+}
+
+/* ---------- DOSEN ---------- */
+function vDasborDsnLengkap(){
+ const hari=HARI_SEKARANG();
+ const ajar=kelasDiampu();
+ const hariIni=ajar.filter(o=>o.hari===hari).sort((a,b)=>a.mulai.localeCompare(b.mulai));
+ const mhsTotal=new Set(ajar.flatMap(o=>mhsKelas(o.kode))).size;
+ const belumBalas=STATE.forum.filter(p=>ajarKelas(p.cid)&&!p.balasan.length).length;
+ const bim=STUDIDS.filter(sid=>STATE.ta[sid]&&STUD[sid].pa===U.id).length;
+ const jadwal=ajar.slice().sort((a,b)=>(HARI_URUT.indexOf(a.hari)-HARI_URUT.indexOf(b.hari))||a.mulai.localeCompare(b.mulai));
+ return `<h2>Dasbor dosen ${TAG.siakad}</h2><div class="grid">
+ ${card("Kelas diampu · "+SEM,`<div class="big">${ajar.length}</div>`)}
+ ${card("Mahasiswa dalam kelas",`<div class="big">${mhsTotal}</div>`)}
+ ${card("Mahasiswa PA",`<div class="big">${mhsPA().length}</div>`)}
+ ${card("Kelas hari ini ("+hari+")",hariIni.length?hariIni.map(o=>`<div>${o.mulai} · <b>${esc(o.kode)}</b> · ${esc(o.ruang)}</div>`).join(""):"<p class='muted'>Tidak ada kelas hari ini.</p>")}
+ ${card("Tugas perlu dinilai",`<div class="big">${tugasBelum()}</div><div class="muted">tugas terkumpul belum bernilai</div>`)}
+ ${card("Forum belum dibalas",`<div class="big">${belumBalas}</div>`)}
+ ${card("Bimbingan TA",`<div class="big">${bim}</div>`)}
+ ${card("Antrean pengajuan",`<div class="big">${antrean().length}</div>`)}
+ </div>
+ ${card("Jadwal mengajar semester ini",tbl(["Hari","Jam","Kode","Mata kuliah","Ruang","Aksi"],jadwal.map(o=>[o.hari,`${o.mulai}–${o.selesai}`,esc(o.kode),esc(o.nama),esc(o.ruang),`<a href="#/bap/${o.kode}">BAP</a> · <a href="#/presensi/${o.kode}">Presensi</a> · <a href="#/nilai/${o.kode}">Nilai</a>`])))}
+ <div class="note">Dasbor dummy. Tenggat, jumlah, dan antrean bersifat contoh.</div>`;
+}
+
+function vJadwalDsn(){
+ return jadwalGrid(kelasDiampu(),"Jadwal mengajar",o=>`<div class="muted">${mhsKelas(o.kode).length} mahasiswa · kuota ${o.kuota}</div><div style="margin-top:4px"><a href="#/bap/${o.kode}">BAP</a> · <a href="#/presensi/${o.kode}">Presensi</a> · <a href="#/nilai/${o.kode}">Nilai</a></div>`);
+}
+
+function vBapDsn(cid){
+ if(!cid)return `<h2>BAP dan materi ${TAG.siakad}</h2>${card("Pilih kelas",pilihKelas(kelasDiampu(),"bap"))}`;
+ if(!ajarKelas(cid))return card("Akses ditolak","<p>BAP hanya untuk pengampu kelas.</p>");
+ const o=OF(cid),ids=mhsKelas(cid);
+ const rows=[...Array(14)].map((_,i)=>{const k=i+1;const hadir=ids.filter(s=>kodeHadir(s,cid,k)==="H").length;return [`${k}`,fmt(tglPertemuan(k)),esc(bapTopik(cid,k)),`${hadir}/${ids.length}`,badge("Terlaksana","ok")]});
+ const opsi=[...Array(14)].map((_,i)=>`<option value="${i+1}">Pertemuan ${i+1}</option>`).join("");
+ return `<h2>BAP dan materi · ${esc(cid)} ${TAG.siakad}</h2>
+ ${card(esc(o.nama)+" · "+o.sks+" SKS · "+ids.length+" mahasiswa",`<div style="overflow-x:auto">${tbl(["Pertemuan","Tanggal","Materi (BAP)","Hadir","Status"],rows)}</div>`)}
+ ${card("Ubah materi BAP",`<select id="bap-n">${opsi}</select> <input id="bap-t" placeholder="Materi yang disampaikan" style="width:60%"> <button class="btn" onclick="bapKirim('${cid}')">Simpan BAP</button>`)}
+ <div class="note">Setiap pertemuan wajib memiliki berita acara. Jumlah hadir diambil dari presensi kelas.</div>
+ <p><a href="#/presensi/${cid}">Lihat presensi</a> · <a href="#/nilai/${cid}">Input nilai</a></p>`;
+}
+
+function vPresensiMatriks(cid){
+ if(!cid)return `<h2>Presensi ${TAG.siakad}</h2>${card("Pilih kelas",pilihKelas(kelasDiampu(),"presensi"))}`;
+ if(!ajarKelas(cid))return card("Akses ditolak","<p>Presensi hanya untuk pengampu kelas.</p>");
+ const ids=mhsKelas(cid);
+ const head=["Mahasiswa",...[...Array(14)].map((_,i)=>`P${i+1}`),"Total"];
+ const rows=ids.map(sid=>{const codes=[...Array(14)].map((_,i)=>kodeHadir(sid,cid,i+1));const h=codes.filter(c=>c==="H").length;return [esc(stu(sid).nama),...codes.map(kodeBadge),`${Math.round(h/14*100)}%`]});
+ return `<h2>Presensi · ${esc(cid)} ${TAG.siakad}</h2>${card("Rincian per pertemuan (dummy)",`<div style="overflow-x:auto">${tbl(head,rows)}</div>`)}
+ <div class="note">H = hadir, S = sakit, I = izin, A = alpa. Batas minimal kehadiran untuk kartu UTS dan UAS adalah 75%.</div>
+ <p><a href="#/bap/${cid}">Lihat BAP</a> · <a href="#/nilai/${cid}">Input nilai</a></p>`;
+}
+
+function vTugasDsn(){
+ const mine=COURSES.filter(c=>c.dosen===U.id);
+ if(!mine.length)return card("Tugas dan penilaian","<p class='muted'>Tidak ada kelas Moodle yang Anda ampu.</p>");
+ const rows=mine.flatMap(c=>c.acts.filter(a=>a.maks>0).map(a=>{
+  const ids=mhsKelas(c.id);
+  const terkumpul=ids.filter(s=>kumpul(s,a.cmid)).length;
+  const dinilai=ids.filter(s=>STATE.nilai[a.cmid+"|"+s]!=null).length;
+  const perlu=terkumpul-dinilai;
+  return [esc(c.id),esc(a.nama),fmt(a.tgl),`${terkumpul}/${ids.length}`,`${dinilai}`,perlu>0?badge(perlu+" perlu dinilai","warn"):badge("Lengkap","ok"),`<a href="#/nilai/${c.id}">Input nilai</a>`];
+ }));
+ return `<h2>Tugas dan penilaian ${TAG.moodle}</h2>${card("Aktivitas bertugas",tbl(["Kode","Aktivitas","Tenggat","Terkumpul","Sudah dinilai","Status","Aksi"],rows))}
+ <div class="note">Data pengumpulan dan nilai berasal dari Moodle (dummy). Nilai yang sudah dikunci tidak dapat diubah.</div>`;
+}
+
+function vAnalitikKelas(cid){
+ if(!cid)return `<h2>Analitik kelas ${TAG.moodle}</h2>${card("Pilih kelas",pilihKelas(COURSES.filter(c=>c.dosen===U.id).map(c=>({kode:c.id,nama:c.nama})),"analitik"))}`;
+ const c=CRS(cid);
+ if(!c||c.dosen!==U.id)return card("Akses ditolak","<p>Analitik hanya untuk pengampu kelas Moodle.</p>");
+ const ids=mhsKelas(cid);
+ const grade=["A","A-","B+","B","B-","C+","C","D"];
+ const hitung=grade.map(g=>[g,ids.filter(s=>huruf(akhir(s,c))===g).length]);
+ const maks=Math.max(1,...hitung.map(x=>x[1]));
+ const bar=hitung.map(([g,n])=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><b style="width:32px">${g}</b><div style="flex:1;background:#e5e7eb;border-radius:4px"><div style="width:${Math.round(n/maks*100)}%;background:#2563eb;height:14px;border-radius:4px"></div></div><span style="width:28px">${n}</span></div>`).join("");
+ const rerata=ids.length?(ids.reduce((a,s)=>a+(akhir(s,c)??0),0)/ids.length).toFixed(1):"—";
+ const kurang=ids.filter(s=>(akhir(s,c)??0)<60).length;
+ const prog=c.acts.filter(a=>a.maks>0).map(a=>{const k=ids.filter(s=>kumpul(s,a.cmid)).length;return [esc(a.nama),`${k}/${ids.length}`,`${ids.length?Math.round(k/ids.length*100):0}%`]});
+ return `<h2>Analitik · ${esc(c.id)} ${TAG.moodle}</h2><div class="grid">
+ ${card("Rata-rata nilai akhir",`<div class="big">${rerata}</div>`)}
+ ${card("Nilai akhir di bawah 60",`<div class="big">${kurang}</div><div class="muted">dari ${ids.length} mahasiswa</div>`)}
+ ${card("Mahasiswa dalam kelas",`<div class="big">${ids.length}</div>`)}
+ </div>
+ ${card("Sebaran nilai huruf",bar)}
+ ${card("Penyelesaian tugas",tbl(["Aktivitas","Terkumpul","Persen"],prog))}`;
+}
+
+function vForumDsn(){
+ const posts=STATE.forum.filter(p=>ajarKelas(p.cid));
+ const opsi=kelasDiampu().map(o=>`<option value="${o.kode}">${o.kode} · ${esc(o.nama)}</option>`).join("");
+ return vForumView("Forum dan moderasi",posts,opsi,"Dosen membalas diskusi di kelas yang diampu. Mahasiswa di luar kelas tidak melihat topik ini.");
+}
+
+function vBimbinganDsn(){
+ const xs=STUDIDS.filter(sid=>STATE.ta[sid]&&STUD[sid].pa===U.id);
+ const rows=xs.map(sid=>{
+  const t=STATE.ta[sid],last=(t.catatan||[]).slice(-1)[0];
+  return [esc(stu(sid).nama),esc(stu(sid).nim),esc(t.judul),`${t.bimbingan}×`,last?`${fmt(last.tgl)} · ${esc(last.isi)}`:"<span class='muted'>Belum ada catatan</span>",`<input id="bc-${sid}" placeholder="Catatan bimbingan" style="width:60%"> <button class="btn" onclick="bimbinganKirim('${sid}')">Catat</button>`];
+ });
+ return `<h2>Bimbingan tugas akhir ${TAG.siakad}</h2>${card("Mahasiswa bimbingan",xs.length?`<div style="overflow-x:auto">${tbl(["Mahasiswa","NIM","Judul","Bimbingan","Catatan terakhir","Catat"],rows)}</div>`:"<p class='muted'>Belum ada mahasiswa bimbingan.</p>")}
+ <div class="note">Catatan bimbingan dummy. Pembimbing mencatat setiap sesi bimbingan.</div>`;
+}
+/* ===== PETA RUTE PER PERAN, NAVIGASI, LOGIN, BOOT ===== */
+const V=document.getElementById("view");
+/* Entri: [fungsi, label, perluArgumen?]. Entri yang perluArgumen tidak tampil di navigasi. */
+const RUTE={
+ mahasiswa:{
+  dasbor:[vDasborMhs,"Dasbor"],profil:[vProfil,"Profil"],gerbang:[vGerbang,"Gerbang"],krs:[vKrs,"KRS"],jadwal:[vJadwalMhs,"Jadwal"],
+  khs:[vKhs,"KHS"],transkrip:[vTranskrip,"Transkrip"],kartu:[vKartu,"Kartu ujian"],presensi:[vPresensiMhs,"Presensi"],tugas:[vTugasMhs,"Tugas & tenggat"],forum:[vForumMhs,"Forum kelas"],dokumen:[vDokumenMhs,"Dokumen"],edom:[vEdom,"EDOM"],
+  tagihan:[vTagihan,"Tagihan"],mbkm:[vMbkm,"MBKM"],ta:[vTa,"Tugas akhir"],layanan:[vLayanan,"Layanan"],pustaka:[vPustakaMhs,"Perpustakaan"],
+  kalender:[vKalender,"Kalender"],pesan:[vPesan,"Pesan"],kursus:[vKursus,"Kursus Moodle"],nilai:[vNilaiMhs,"Nilai Moodle"],obe:[vObeMhs,"Capaian OBE"],badge:[vBadge,"Badge"]
+ },
+ ortu:{ringkasan:[vRingkasanOrtu,"Ringkasan anak"],kalender:[vKalender,"Kalender"]},
+ dosen:{
+  dasbor:[vDasborDsnLengkap,"Dasbor"],jadwal:[vJadwalDsn,"Jadwal mengajar"],bap:[vBapDsn,"BAP & materi",true],tugas:[vTugasDsn,"Tugas & penilaian"],analitik:[vAnalitikKelas,"Analitik kelas",true],forum:[vForumDsn,"Forum & moderasi"],bimbingan:[vBimbinganDsn,"Bimbingan TA"],kelas:[vKelasDsn,"Kelas saya"],pengumuman:[vPengumumanDsn,"Pengumuman"],edom:[vEdomHasil,"EDOM agregat"],
+  perwalian:[vPerwalian,"Perwalian PA"],kursus:[vKursusDsn,"Kursus Moodle"],kalender:[vKalender,"Kalender"],
+  nilai:[vNilaiInput,"Input nilai",true],presensi:[vPresensiMatriks,"Presensi",true],"obe-kelas":[vObeKelas,"OBE kelas",true]
+ },
+ kaprodi:{dasbor:[vDasborKaprodi,"Dasbor"],antrean:[vAntrean,"Antrean"],kurikulum:[vKurikulum,"Kurikulum & CPL"],rekap:[vRekapKaprodi,"Rekap kelas"],kalender:[vKalender,"Kalender"]},
+ baak:{dasbor:[vDasborBaak,"Dasbor"],antrean:[vAntrean,"Antrean"],status:[vStatusMhs,"Status mahasiswa"],krs:[vKrsDisetujui,"KRS disetujui"],yudisium:[vYudisium,"Kelulusan"],pddikti:[vPddikti,"PDDikti"],kalender:[vKalender,"Kalender"]},
+ keuangan:{dasbor:[vDasborKeu,"Dasbor"],tagihan:[vTagihanKeu,"Tagihan UKT"],antrean:[vAntrean,"Antrean tiket"]},
+ pustaka:{dasbor:[vDasborPustaka,"Dasbor"],pinjam:[vPinjamPustaka,"Pinjaman"],antrean:[vAntrean,"Antrean"]},
+ pimpinan:{dasbor:[vDasborPimpinan,"Dasbor IKU"],pelaporan:[vIkuDetail,"Pelaporan"],kalender:[vKalender,"Kalender"]},
+ admin:{dasbor:[vDasborAdmin,"Dasbor"],peta:[vPetaAdmin,"Peta integrasi"],inventaris:[vInventarisAdmin,"Inventaris Moodle"],akses:[vAksesAdmin,"Akses peran"],log:[vLogAdmin,"Log"],sinkron:[vSinkronAdmin,"Sinkron Moodle"],reset:[vResetAdmin,"Reset demo"]}
+};
+const AKSES=Object.fromEntries(Object.entries(RUTE).map(([r,o])=>[r,Object.keys(o)]));
+const MODUL_ALL=[...new Set(Object.values(RUTE).flatMap(o=>Object.keys(o)))];
+
+function vDasborAdmin(){
+ const akun=ACCOUNTS.length,antre=antrean().length;
+ return `<h2>Dasbor admin TI</h2><div class="grid">
+ ${card("Akun demo",`<div class="big">${akun}</div>`)}
+ ${card("Pengajuan aktif (semua antrean)",`<div class="big">${STATE.req.filter(r=>!reqDone(r)).length}</div><div class="muted">dari ${STATE.req.length} pengajuan</div>`)}
+ ${card("Antrean atas nama Anda",`<div class="big">${antre}</div>`)}
+ </div><div class="note">Admin TI mengelola peta integrasi, akses peran, sinkronisasi, dan log. Admin tidak melihat nilai atau tagihan mahasiswa.</div>`;
+}
+
+function route(){
+ if(!U)return;
+ const parts=(location.hash.replace(/^#\/?/,"")||"").split("/");
+ const key=parts[0]||(U.role==="ortu"?"ringkasan":"dasbor"),arg=parts[1];
+ const map=RUTE[U.role];
+ let html,active=key;
+ if(U.role==="dosen"&&key==="kursus"&&arg){html=vNilaiInput(arg);active="kursus"}
+ else if(U.role==="mahasiswa"&&key==="kursus"&&arg){html=vKursusDetail(arg);active="kursus"}
+ else if(U.role==="mahasiswa"&&key==="aktivitas"&&arg){html=vAktivitas(arg);active="kursus"}
+ else if(map[key]){const [fn,,takesArg]=map[key];html=takesArg?fn(arg):fn();if(takesArg&&key==="nilai")active="kelas";if(takesArg&&key==="presensi")active="kelas";if(takesArg&&key==="obe-kelas")active="kelas"}
+ else html=`<div class="card"><b>Akses ditolak</b><p class="muted">Peran ${esc(ROLE_LABEL[U.role])} tidak memiliki akses ke halaman ini (kontrol akses).</p></div>`;
+ const flash=FLASH?`<div class="flash">${esc(FLASH)}</div>`:"";
+ FLASH="";
+ V.innerHTML=flash+html;
+ document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.k===active));
+ window.scrollTo(0,0);
+}
+
+function renderNav(){
+ const map=RUTE[U.role];
+ document.getElementById("nav").innerHTML=Object.entries(map).filter(([k,v])=>!v[2]).map(([k,v])=>`<a href="#/${k}" data-k="${k}">${v[1]}</a>`).join("");
+}
+function renderHeader(){
+ document.getElementById("who").textContent=`${ROLE_LABEL[U.role]}: ${U.nama}`;
+ document.getElementById("picker").innerHTML="";
+}
+function renderLogin(){
+ const L=document.getElementById("login");
+ L.classList.remove("hide");
+ const grup=Object.keys(ROLE_LABEL).map(r=>`<optgroup label="${ROLE_LABEL[r]}">${ACCOUNTS.filter(a=>a.role===r).map(a=>`<option value="${a.id}">${esc(a.nama)}</option>`).join("")}</optgroup>`).join("");
+ L.innerHTML=`<h2 style="margin-top:0">Masuk ke Cyber Campus</h2>
+ <div class="note">Simulasi: pilih satu akun untuk melihat portal dari sudut pandang perannya. Tidak ada kata sandi. Produksi memakai SSO kampus (OIDC/SAML) dengan MFA.</div>
+ <p><label>Akun<br><select id="lu" style="width:100%">${grup}</select></label></p>
+ <p><button class="btn" style="width:100%" onclick="masuk(document.getElementById('lu').value)">Masuk</button></p>
+ <p class="muted">Semua nama, NIM, nilai, tagihan, pinjaman, dan pesan adalah data fiktif.</p>`;
+}
+function masuk(id){
+ U=ACCOUNTS.find(a=>a.id===id);
+ try{sessionStorage.setItem("cyberCampusUser",id)}catch(e){}
+ location.hash="";
+ start();
+}
+function start(){
+ document.getElementById("login").classList.add("hide");
+ document.getElementById("shell").classList.remove("hide");
+ renderHeader();renderNav();route();
+}
+window.addEventListener("hashchange",route);
+(function init(){
+ loadState();
+ let id=null;try{id=sessionStorage.getItem("cyberCampusUser")}catch(e){}
+ const a=ACCOUNTS.find(x=>x.id===id);
+ if(a){U=a;start()}else renderLogin();
+})();
+</script>
 </body>
 </html>
