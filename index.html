@@ -12,10 +12,24 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
 header{background:#0f172a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .brand{font-weight:700}
 header select{max-width:260px}
-nav{display:flex;flex-wrap:wrap;gap:3px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
-nav a{color:var(--ink);text-decoration:none;padding:5px 9px;border-radius:6px;font-size:13px;white-space:nowrap}
-nav a.on,nav a:hover{background:#e0e7ff;color:#1e3a8a}
-main{padding:16px;max-width:1200px;margin:0 auto}
+#shell{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-areas:"hd hd" "nav main";min-height:100vh}
+#shell.hide{display:none}
+#shell>header{grid-area:hd;position:sticky;top:0;z-index:10}
+#nav{grid-area:nav;background:#fff;border-right:1px solid var(--line);padding:8px;position:sticky;top:50px;align-self:start;max-height:calc(100vh - 50px);overflow-y:auto}
+#nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 8px 4px}
+#nav .grp:first-child{margin-top:4px}
+#nav a{display:block;color:var(--ink);text-decoration:none;padding:7px 10px;border-radius:7px;font-size:13px}
+#nav a:hover{background:#f1f5f9}
+#nav a.on{background:#e0e7ff;color:#1e3a8a;font-weight:600}
+#view{grid-area:main;padding:16px;max-width:1200px;min-width:0}
+@media(max-width:820px){
+ #shell{grid-template-columns:1fr;grid-template-areas:"hd" "nav" "view"}
+ #shell>header{position:static}
+ #nav{position:sticky;top:0;z-index:5;max-height:none;overflow-x:auto;overflow-y:hidden;white-space:nowrap;display:flex;gap:4px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
+ #nav .grp{display:none}
+ #nav a{flex:0 0 auto;padding:6px 10px}
+ #view{padding:12px}
+}
 h2{margin:6px 0 12px;font-size:20px}
 h3{margin:14px 0 8px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
@@ -1184,6 +1198,104 @@ function vBimbinganDsn(){
  return `<h2>Bimbingan tugas akhir ${TAG.siakad}</h2>${card("Mahasiswa bimbingan",xs.length?`<div style="overflow-x:auto">${tbl(["Mahasiswa","NIM","Judul","Bimbingan","Catatan terakhir","Catat"],rows)}</div>`:"<p class='muted'>Belum ada mahasiswa bimbingan.</p>")}
  <div class="note">Catatan bimbingan dummy. Pembimbing mencatat setiap sesi bimbingan.</div>`;
 }
+/* ===== 26 · Asisten akademik (SIMULASI): jawaban disusun dari RPS, CPL, FAQ, dan kalender dummy ===== */
+/* Bukan model AI sungguhan. Mesin ini hanya mencocokkan kata kunci ke dokumen dummy, lalu menampilkan sumbernya. */
+const RPS_DATA={
+ IF101:{deskripsi:"Dasar pemrograman prosedural: menulis program sederhana, menguji alur, dan memperbaiki kesalahan.",referensi:"Buku ajar pemrograman dasar (dummy); dokumentasi bahasa pemrograman yang dipakai kelas.",metode:"Kuliah, latihan di laboratorium, dan proyek kecil berkelompok."},
+ IF204:{deskripsi:"Konsep basis data relasional: pemodelan ERD, normalisasi, SQL, dan transaksi.",referensi:"Buku ajar basis data (dummy); latihan SQL pada server kelas.",metode:"Kuliah, praktikum SQL di Lab-2, dan studi kasus."},
+ IF305:{deskripsi:"Pengembangan aplikasi web dari HTML, CSS, dan JavaScript sampai REST API dan deploy.",referensi:"Dokumentasi web standar (dummy); materi Git kelas.",metode:"Kuliah, praktikum di Lab-1, dan proyek tim."},
+ EK120:{deskripsi:"Model bisnis, pembayaran, dan regulasi ekonomi digital, dengan studi kasus UMKM.",referensi:"Bahan bacaan kelas (dummy); laporan industri digital (dummy).",metode:"Kuliah, diskusi kasus, dan presentasi kelompok."}
+};
+
+/* Basis pengetahuan: satu dokumen per bagian RPS, pertemuan, CPMK, komponen nilai, CPL, FAQ, dan kalender */
+function kbDokumen(){
+ const docs=[];
+ OFFERED.forEach(o=>{
+  const r=RPS_DATA[o.kode]||{deskripsi:`Mata kuliah ${o.nama} (${o.sks} SKS).`,referensi:"Daftar referensi ada pada RPS resmi kelas (dummy).",metode:"Kuliah dan latihan sesuai RPS."};
+  docs.push({src:`RPS ${o.kode} · deskripsi`,cid:o.kode,teks:`${o.nama}: ${r.deskripsi} Metode: ${r.metode}`});
+  docs.push({src:`RPS ${o.kode} · referensi`,cid:o.kode,teks:`referensi ${o.nama}: ${r.referensi}`});
+  [...Array(14)].forEach((_,i)=>docs.push({src:`RPS ${o.kode} · pertemuan ${i+1}`,cid:o.kode,pert:i+1,teks:`pertemuan ${i+1} ${o.nama}: ${bapTopik(o.kode,i+1)}.`}));
+ });
+ COURSES.forEach(c=>{
+  Object.entries(c.cpmk).forEach(([k,[teks,cpl]])=>docs.push({src:`RPS ${c.id} · ${k}`,cid:c.id,teks:`${k} ${c.nama}: ${teks}. Terkait ${cpl}, yaitu ${CPL[cpl]}.`}));
+  c.acts.filter(a=>a.bobot>0).forEach(a=>docs.push({src:`RPS ${c.id} · penilaian`,cid:c.id,teks:`komponen penilaian ${c.nama}: ${a.nama}, bobot ${a.bobot}% dari nilai akhir.`}));
+ });
+ Object.entries(CPL).forEach(([k,v])=>docs.push({src:`capaian pembelajaran lulusan ${k}`,cid:null,teks:`${k}: ${v}.`}));
+ FAQ.forEach(([q,a])=>docs.push({src:"FAQ akademik",cid:null,teks:`${q} ${a}`}));
+ KALENDER.forEach(([tgl,isi])=>docs.push({src:"kalender akademik "+fmt(tgl),cid:null,teks:`${fmt(tgl)}: ${isi}.`}));
+ return docs;
+}
+
+const STOP_ID=new Set("yang dan di ke dari untuk dengan saya aku apa bagaimana berapa kapan ini itu dalam atau ada adalah apakah bisa tidak tentang tolong jelaskan mohon pada oleh sebagai akan sudah belum juga saja the".split(" "));
+const tokenKata=s=>s.toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(w=>w.length>1&&!STOP_ID.has(w));
+const PRIBADI_RE=/\b(nilai saya|ipk saya|tagihan saya|ukt saya|status saya|nilai ku|tagihan ku)\b/i;
+const MENOLAK_RE=/((kerjakan|jawabkan|bocoran|contek)\b.*\b(tugas|uts|uas|ujian|soal))|((tugas|uts|uas|ujian)\s+saya\s+(kerjakan|jawabkan))/i;
+
+function asistenJawab(tanya,cid){
+ const t=tanya.trim();
+ if(PRIBADI_RE.test(t))return {teks:"Asisten ini hanya menjawab dari materi dan aturan akademik umum. Untuk nilai, IPK, atau tagihan pribadi, buka menu Nilai, Gerbang, atau Tagihan.",rujukan:[]};
+ if(MENOLAK_RE.test(t))return {teks:"Saya membantu memahami materi, bukan mengerjakan tugas atau ujian untuk Anda. Minta penjelasan konsepnya, lalu kerjakan sendiri. Contoh soal yang serupa bisa Anda tanyakan ke dosen pengampu.",rujukan:[]};
+ const kata=tokenKata(t);
+ const pertNo=(t.match(/(?:pertemuan|minggu)\s*(\d+)/i)||[])[1];
+ const skorDok=d=>{
+  const sumber=d.src.toLowerCase(),isi=d.teks.toLowerCase();
+  let s=0;
+  kata.forEach(w=>{const p=w.length>=4?2:1;if(sumber.includes(w))s+=p*2;else if(isi.includes(w))s+=p});
+  if(cid&&d.cid===cid)s+=1;
+  else if(cid&&d.cid&&d.cid!==cid)s-=2;
+  if(pertNo&&d.pert!=null)s+=String(d.pert)===pertNo?6:-3;
+  return s;
+ };
+ const hasil=kbDokumen().map(d=>({d,s:skorDok(d)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s).slice(0,2);
+ if(!hasil.length)return {teks:"Saya belum menemukan jawabannya di RPS, kalender, atau aturan akademik yang tersedia di mockup ini. Coba kata kunci lain, pilih mata kuliah tertentu, atau tanyakan langsung ke dosen pengampu.",rujukan:[]};
+ const utama=hasil[0].d;
+ let teks=`Menurut ${utama.src}: ${utama.teks}`;
+ if(pertNo&&!cid&&utama.cid)teks+=" Pilih mata kuliah di atas agar jawaban lebih tepat untuk kelas Anda.";
+ if(hasil[1])teks+=` Lihat juga ${hasil[1].d.src}.`;
+ return {teks,rujukan:hasil.map(x=>x.d.src)};
+}
+
+const ASISTEN_SARAN=["Apa topik pertemuan 4 di IF101?","Apa CPMK pada mata kuliah ini?","Komponen penilaian apa saja?","Referensi bacaan apa yang dipakai?","Kapan batas pengajuan cuti semester ini?"];
+function asistenIsi(i){document.getElementById("as-t").value=ASISTEN_SARAN[i];asistenKirim()}
+function asistenKirim(){const k=document.getElementById("as-k").value,t=document.getElementById("as-t").value;act("asistenTanya",k,t)}
+
+Object.assign(ACTIONS,{
+ asistenTanya(cid,isi){
+  if(U.role!=="mahasiswa")return "Asisten hanya tersedia untuk mahasiswa.";
+  const t=(isi||"").trim();
+  if(!t)return "Tulis pertanyaan terlebih dahulu.";
+  const sid=sidOf();
+  STATE.asisten=STATE.asisten||{};
+  const riwayat=STATE.asisten[sid]||[];
+  const kelasValid=cid&&cid!=="semua"&&STATE.krs[sid].draft.includes(cid)?cid:null;
+  const jawab=asistenJawab(t,kelasValid);
+  riwayat.push({peran:"mhs",isi:t.slice(0,300),tgl:TODAY,kelas:kelasValid});
+  riwayat.push({peran:"ai",isi:jawab.teks,rujukan:jawab.rujukan,tgl:TODAY});
+  STATE.asisten[sid]=riwayat.slice(-40);
+ }
+});
+
+function vAsisten(){
+ const sid=sidOf();
+ const riwayat=(STATE.asisten&&STATE.asisten[sid])||[];
+ const kelas=OFFERED.filter(o=>STATE.krs[sid].draft.includes(o.kode));
+ const opsi=`<option value="semua">Semua mata kuliah saya</option>`+kelas.map(o=>`<option value="${o.kode}">${o.kode} · ${esc(o.nama)}</option>`).join("");
+ const saran=ASISTEN_SARAN.map((q,i)=>`<button class="btn ghost" style="margin:2px" onclick="asistenIsi(${i})">${esc(q)}</button>`).join("");
+ const bubble=m=>m.peran==="mhs"
+  ?`<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:#dbeafe;padding:8px 12px;border-radius:12px;max-width:80%;text-align:left">${esc(m.isi)}</span><div class="muted">${fmt(m.tgl)}</div></div>`
+  :`<div style="margin:8px 0"><span style="display:inline-block;background:#f1f5f9;padding:8px 12px;border-radius:12px;max-width:85%">${esc(m.isi)}${m.rujukan&&m.rujukan.length?`<div class="muted" style="margin-top:4px">Sumber: ${m.rujukan.map(esc).join("; ")}</div>`:""}</span><div class="muted">Asisten (simulasi) · ${fmt(m.tgl)}</div></div>`;
+ return `<h2>Asisten akademik ${TAG.siakad}</h2>
+ <div class="note"><b>Simulasi.</b> Jawaban disusun dari data RPS, CPL, FAQ, dan kalender dummy di mockup ini, bukan dari model AI sungguhan. Versi produksi akan memakai RPS resmi kampus melalui pencarian dokumen (retrieval) dengan model bahasa, dan tetap menampilkan sumbernya.</div>
+ <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(220px,1fr)">
+ ${card("Diskusi materi",`<div style="max-height:440px;overflow-y:auto;padding-right:6px">${riwayat.length?riwayat.map(bubble).join(""):"<p class='muted'>Mulai dengan pertanyaan tentang materi, RPS, atau aturan akademik.</p>"}</div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+ <select id="as-k" style="margin-bottom:6px">${opsi}</select>
+ <textarea id="as-t" rows="2" style="width:100%" placeholder="Tanyakan tentang materi, RPS, atau aturan akademik"></textarea>
+ <p><button class="btn" onclick="asistenKirim()">Kirim pertanyaan</button></p>`)}
+ ${card("Contoh pertanyaan",`<div>${saran}</div>`)}
+ </div>
+ <div class="note">Asisten tidak membaca nilai, tagihan, atau data pribadi Anda, dan tidak mengerjakan tugas atau ujian. Untuk hal tersebut, gunakan menu terkait atau hubungi dosen pengampu.</div>`;
+}
 /* ===== PETA RUTE PER PERAN, NAVIGASI, LOGIN, BOOT ===== */
 const V=document.getElementById("view");
 /* Entri: [fungsi, label, perluArgumen?]. Entri yang perluArgumen tidak tampil di navigasi. */
@@ -1192,7 +1304,7 @@ const RUTE={
   dasbor:[vDasborMhs,"Dasbor"],profil:[vProfil,"Profil"],gerbang:[vGerbang,"Gerbang"],krs:[vKrs,"KRS"],jadwal:[vJadwalMhs,"Jadwal"],
   khs:[vKhs,"KHS"],transkrip:[vTranskrip,"Transkrip"],kartu:[vKartu,"Kartu ujian"],presensi:[vPresensiMhs,"Presensi"],tugas:[vTugasMhs,"Tugas & tenggat"],forum:[vForumMhs,"Forum kelas"],dokumen:[vDokumenMhs,"Dokumen"],edom:[vEdom,"EDOM"],
   tagihan:[vTagihan,"Tagihan"],mbkm:[vMbkm,"MBKM"],ta:[vTa,"Tugas akhir"],layanan:[vLayanan,"Layanan"],pustaka:[vPustakaMhs,"Perpustakaan"],
-  kalender:[vKalender,"Kalender"],pesan:[vPesan,"Pesan"],kursus:[vKursus,"Kursus Moodle"],nilai:[vNilaiMhs,"Nilai Moodle"],obe:[vObeMhs,"Capaian OBE"],badge:[vBadge,"Badge"]
+  kalender:[vKalender,"Kalender"],pesan:[vPesan,"Pesan"],kursus:[vKursus,"Kursus Moodle"],nilai:[vNilaiMhs,"Nilai Moodle"],obe:[vObeMhs,"Capaian OBE"],badge:[vBadge,"Badge"],asisten:[vAsisten,"Asisten AI"]
  },
  ortu:{ringkasan:[vRingkasanOrtu,"Ringkasan anak"],kalender:[vKalender,"Kalender"]},
  dosen:{
@@ -1234,12 +1346,35 @@ function route(){
  FLASH="";
  V.innerHTML=flash+html;
  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.k===active));
+ const aktif=document.querySelector("#nav a.on");if(aktif&&aktif.scrollIntoView&&window.innerWidth<=820)aktif.scrollIntoView({inline:"nearest",block:"nearest"});
  window.scrollTo(0,0);
 }
 
+/* Pengelompokan menu per peran. Rute yang tidak tercantum di sini otomatis masuk "Lainnya". */
+const NAV_GRUP={
+ mahasiswa:[["Beranda",["dasbor","kalender","pesan"]],["Akademik",["krs","jadwal","presensi","gerbang","khs","transkrip","kartu","edom"]],["Pembelajaran",["kursus","tugas","forum","nilai","obe","badge","asisten"]],["Layanan",["tagihan","layanan","mbkm","ta","pustaka","dokumen"]],["Akun",["profil"]]],
+ dosen:[["Beranda",["dasbor","pengumuman","kalender"]],["Mengajar",["jadwal","kelas","bap","presensi","nilai","tugas","analitik","kursus","obe-kelas"]],["Mahasiswa",["perwalian","bimbingan","forum","edom"]]],
+ ortu:[["Anak saya",["ringkasan"]],["Umum",["kalender"]]],
+ kaprodi:[["Beranda",["dasbor"]],["Kurikulum",["kurikulum","rekap","antrean","kalender"]]],
+ baak:[["Beranda",["dasbor","kalender"]],["Akademik",["antrean","status","krs","yudisium","pddikti"]]],
+ keuangan:[["Beranda",["dasbor"]],["Keuangan",["tagihan","antrean"]]],
+ pustaka:[["Beranda",["dasbor"]],["Layanan",["pinjam","antrean"]]],
+ pimpinan:[["Beranda",["dasbor","kalender"]],["Laporan",["pelaporan"]]],
+ admin:[["Ringkasan",["dasbor"]],["Operasi",["peta","inventaris","sinkron","log"]],["Akses",["akses","reset"]]]
+};
 function renderNav(){
- const map=RUTE[U.role];
- document.getElementById("nav").innerHTML=Object.entries(map).filter(([k,v])=>!v[2]).map(([k,v])=>`<a href="#/${k}" data-k="${k}">${v[1]}</a>`).join("");
+ const map=RUTE[U.role],sudah=new Set();
+ const link=k=>`<a href="#/${k}" data-k="${k}">${map[k][1]}</a>`;
+ let html="";
+ (NAV_GRUP[U.role]||[]).forEach(([judul,keys])=>{
+  const ada=keys.filter(k=>map[k]&&!map[k][2]);
+  if(!ada.length)return;
+  ada.forEach(k=>sudah.add(k));
+  html+=`<div class="grp">${judul}</div>`+ada.map(link).join("");
+ });
+ const sisa=Object.keys(map).filter(k=>!map[k][2]&&!sudah.has(k));
+ if(sisa.length)html+=`<div class="grp">Lainnya</div>`+sisa.map(link).join("");
+ document.getElementById("nav").innerHTML=html;
 }
 function renderHeader(){
  document.getElementById("who").textContent=`${ROLE_LABEL[U.role]}: ${U.nama}`;
